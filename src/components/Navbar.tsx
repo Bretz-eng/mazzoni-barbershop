@@ -127,6 +127,14 @@ export default function Navbar() {
                       </>
                     )}
 
+                    <Link
+                      href="/admin/perfil"
+                      className="flex items-center px-4 py-2 text-sm text-zinc-300 hover:text-gold-400 hover:bg-dark-800 transition-colors"
+                    >
+                      <User className="w-4 h-4 mr-3 text-gold-400" />
+                      Minha Conta & Senha
+                    </Link>
+
                     <div className="border-t border-dark-700 my-1"></div>
 
                     <button
@@ -161,8 +169,8 @@ export default function Navbar() {
           <div className="flex md:hidden items-center space-x-2">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg bg-dark-800 text-zinc-300 hover:text-white border border-dark-700"
-              aria-label="Abrir Menu"
+              className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-dark-800"
+              aria-label="Abrir menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -170,9 +178,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Menu Mobile Dropdown */}
+      {/* Menu Mobile */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-dark-900 border-b border-dark-700 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-300">
+        <div className="md:hidden bg-dark-900 border-b border-dark-700 px-4 pt-2 pb-6 space-y-3">
           {navLinks.map((link) => (
             <Link
               key={link.name}
@@ -235,6 +243,14 @@ export default function Navbar() {
                     )}
                   </>
                 )}
+                <Link
+                  href="/admin/perfil"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center px-3 py-2 rounded-lg text-sm text-zinc-300 hover:bg-dark-800"
+                >
+                  <User className="w-4 h-4 mr-3 text-gold-400" />
+                  Minha Conta & Senha
+                </Link>
                 <button
                   onClick={() => {
                     logout();
