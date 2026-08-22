@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Scissors, Calendar, User, LogOut, Menu, X, Shield, Clock } from 'lucide-react';
+import { Scissors, Calendar, User, Users, LogOut, Menu, X, Shield, Clock } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -98,13 +98,33 @@ export default function Navbar() {
                     </Link>
 
                     {(user.role === 'ADMIN' || user.role === 'BARBER') && (
-                      <Link
-                        href="/admin"
-                        className="flex items-center px-4 py-2.5 text-sm text-gold-300 hover:text-gold-200 hover:bg-dark-800 transition-colors font-medium"
-                      >
-                        <Shield className="w-4 h-4 mr-3 text-gold-400" />
-                        Painel Administrativo
-                      </Link>
+                      <>
+                        <Link
+                          href="/admin"
+                          className="flex items-center px-4 py-2.5 text-sm text-gold-300 hover:text-gold-200 hover:bg-dark-800 transition-colors font-medium"
+                        >
+                          <Shield className="w-4 h-4 mr-3 text-gold-400" />
+                          Painel Geral
+                        </Link>
+                        {user.role === 'ADMIN' && (
+                          <>
+                            <Link
+                              href="/admin/equipe"
+                              className="flex items-center px-4 py-2 text-sm text-zinc-300 hover:text-gold-400 hover:bg-dark-800 transition-colors"
+                            >
+                              <Users className="w-4 h-4 mr-3 text-gold-400" />
+                              Gestão de Equipe
+                            </Link>
+                            <Link
+                              href="/admin/servicos"
+                              className="flex items-center px-4 py-2 text-sm text-zinc-300 hover:text-gold-400 hover:bg-dark-800 transition-colors"
+                            >
+                              <Scissors className="w-4 h-4 mr-3 text-gold-400" />
+                              Gestão de Serviços
+                            </Link>
+                          </>
+                        )}
+                      </>
                     )}
 
                     <div className="border-t border-dark-700 my-1"></div>
@@ -141,8 +161,8 @@ export default function Navbar() {
           <div className="flex md:hidden items-center space-x-2">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-dark-800"
-              aria-label="Abrir menu"
+              className="p-2 rounded-lg bg-dark-800 text-zinc-300 hover:text-white border border-dark-700"
+              aria-label="Abrir Menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -150,9 +170,9 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Menu Mobile */}
+      {/* Menu Mobile Dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-dark-900 border-b border-dark-700 px-4 pt-2 pb-6 space-y-3">
+        <div className="md:hidden bg-dark-900 border-b border-dark-700 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-300">
           {navLinks.map((link) => (
             <Link
               key={link.name}
@@ -184,14 +204,36 @@ export default function Navbar() {
                   Meus Agendamentos
                 </Link>
                 {(user.role === 'ADMIN' || user.role === 'BARBER') && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center px-3 py-2 rounded-lg text-sm text-gold-300 hover:bg-dark-800"
-                  >
-                    <Shield className="w-4 h-4 mr-3 text-gold-400" />
-                    Painel Administrativo
-                  </Link>
+                  <>
+                    <Link
+                      href="/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center px-3 py-2 rounded-lg text-sm text-gold-300 hover:bg-dark-800"
+                    >
+                      <Shield className="w-4 h-4 mr-3 text-gold-400" />
+                      Painel Geral
+                    </Link>
+                    {user.role === 'ADMIN' && (
+                      <>
+                        <Link
+                          href="/admin/equipe"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center px-3 py-2 rounded-lg text-sm text-zinc-300 hover:bg-dark-800"
+                        >
+                          <Users className="w-4 h-4 mr-3 text-gold-400" />
+                          Gestão de Equipe
+                        </Link>
+                        <Link
+                          href="/admin/servicos"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center px-3 py-2 rounded-lg text-sm text-zinc-300 hover:bg-dark-800"
+                        >
+                          <Scissors className="w-4 h-4 mr-3 text-gold-400" />
+                          Gestão de Serviços
+                        </Link>
+                      </>
+                    )}
+                  </>
                 )}
                 <button
                   onClick={() => {

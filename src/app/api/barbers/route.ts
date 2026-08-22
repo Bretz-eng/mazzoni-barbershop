@@ -9,9 +9,17 @@ export async function GET(req: NextRequest) {
   try {
     await ensureDatabaseReady();
 
+    const { searchParams } = new URL(req.url);
+    const all = searchParams.get('all') === 'true';
+
+    const whereClause: any = {};
+    if (!all) {
+      whereClause.active = true;
+    }
+
     const barbers = await prisma.barber.findMany({
-      where: { active: true },
-      orderBy: { name: 'asc' },
+      where: whereClause,
+      orderBy: [{ active: 'desc' }, { name: 'asc' }],
     });
 
     return NextResponse.json({ barbers });
@@ -31,7 +39,17 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { name, bio, avatarUrl, specialties, workingHoursStart, workingHoursEnd, lunchStart, lunchEnd, workingDays } = body;
+    const {
+      name,
+      bio,
+      avatarUrl,
+      specialties,
+      workingHoursStart,
+      workingHoursEnd,
+      lunchStart,
+      lunchEnd,
+      workingDays,
+    } = body;
 
     if (!name) {
       return NextResponse.json({ error: 'Nome do barbeiro é obrigatório.' }, { status: 400 });
@@ -39,10 +57,10 @@ export async function POST(req: NextRequest) {
 
     const barber = await prisma.barber.create({
       data: {
-        name,
-        bio: bio || '',
-        avatarUrl: avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop',
-        specialties: specialties || 'Corte, Barba',
+        name: name.trim(),
+        bio: bio?.trim() || '',
+        avatarUrl: avatarUrl?.trim() || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop',
+        specialties: specialties?.trim() || 'Corte, Barba',
         workingHoursStart: workingHoursStart || '09:00',
         workingHoursEnd: workingHoursEnd || '19:00',
         lunchStart: lunchStart || '12:00',
