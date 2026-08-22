@@ -45,9 +45,15 @@ export async function GET(req: NextRequest) {
     // Se for requisição de administrador ou barbeiro
     if (session && (session.role === 'ADMIN' || session.role === 'BARBER')) {
       const whereClause: any = {};
-      if (date) whereClause.date = date;
-      if (barberId) whereClause.barberId = barberId;
-      if (status && status !== 'ALL') whereClause.status = status;
+      if (date && date !== 'ALL' && date.trim() !== '') {
+        whereClause.date = date;
+      }
+      if (barberId && barberId !== 'ALL' && barberId.trim() !== '') {
+        whereClause.barberId = barberId;
+      }
+      if (status && status !== 'ALL' && status.trim() !== '') {
+        whereClause.status = status;
+      }
 
       const appointments = await prisma.appointment.findMany({
         where: whereClause,
@@ -58,7 +64,7 @@ export async function GET(req: NextRequest) {
             select: { id: true, name: true, email: true, phone: true },
           },
         },
-        orderBy: [{ date: 'asc' }, { timeSlot: 'asc' }],
+        orderBy: [{ date: 'desc' }, { timeSlot: 'asc' }],
       });
 
       return NextResponse.json({ appointments });

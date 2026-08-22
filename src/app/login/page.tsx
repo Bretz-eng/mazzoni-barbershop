@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Scissors, Mail, Lock, AlertCircle, Loader2, ArrowRight, Shield, User } from 'lucide-react';
+import { Scissors, Mail, Lock, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,13 +43,6 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  // Quick fill helper for demo convenience
-  const fillCredentials = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setError(null);
   };
 
   return (
@@ -128,31 +121,6 @@ export default function LoginPage() {
             )}
           </button>
         </form>
-
-        {/* Contas de Demonstração Rápidas */}
-        <div className="pt-4 border-t border-dark-800">
-          <p className="text-[11px] text-zinc-500 uppercase tracking-widest text-center font-bold mb-3">
-            Acesso Rápido para Testes
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => fillCredentials('admin@mazzoni.com', 'admin123')}
-              className="p-2 rounded-lg bg-dark-800 hover:bg-dark-750 border border-gold-500/20 text-xs text-gold-300 font-medium flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>Admin / Barbeiro</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillCredentials('cliente@exemplo.com', 'cliente123')}
-              className="p-2 rounded-lg bg-dark-800 hover:bg-dark-750 border border-dark-700 text-xs text-zinc-300 font-medium flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Cliente Teste</span>
-            </button>
-          </div>
-        </div>
 
         {/* Link para Cadastro */}
         <div className="text-center pt-2">

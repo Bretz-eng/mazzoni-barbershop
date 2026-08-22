@@ -27,6 +27,7 @@ import {
   X,
   Sparkles,
   Layers,
+  RefreshCw,
 } from 'lucide-react';
 import { formatCurrency, formatPhoneNumber, cleanPhoneDigits, formatDatePtBR } from '@/lib/utils';
 
@@ -42,10 +43,10 @@ export default function AdminDashboardPage() {
   const [barbers, setBarbers] = useState<BarberItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  // Default to ALL so admin sees every appointment booked by any client on any date
+  const [selectedDate, setSelectedDate] = useState<string>('ALL');
   const [selectedBarberId, setSelectedBarberId] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
@@ -60,6 +61,11 @@ export default function AdminDashboardPage() {
   const [modalNotes, setModalNotes] = useState('');
   const [modalSubmitting, setModalSubmitting] = useState(false);
 
+  const todayStr = new Date().toISOString().split('T')[0];
+  const tomorrowObj = new Date();
+  tomorrowObj.setDate(tomorrowObj.getDate() + 1);
+  const tomorrowStr = tomorrowObj.toISOString().split('T')[0];
+
   // Load Data
   const loadDashboardData = async () => {
     try {
@@ -67,8 +73,8 @@ export default function AdminDashboardPage() {
 
       const [metricsRes, barbersRes, servicesRes] = await Promise.all([
         fetch('/api/admin/metrics'),
-        fetch('/api/barbers'),
-        fetch('/api/services'),
+        fetch('/api/barbers?all=true'),
+        fetch('/api/services?all=true'),
       ]);
 
       if (metricsRes.ok) {
@@ -87,10 +93,12 @@ export default function AdminDashboardPage() {
       }
 
       // Fetch appointments with active filters
-      let queryUrl = `/api/appointments?date=${selectedDate}`;
-      if (selectedBarberId) queryUrl += `&barberId=${selectedBarberId}`;
-      if (statusFilter !== 'ALL') queryUrl += `&status=${statusFilter}`;
+      const queryParams = [];
+      if (selectedDate && selectedDate !== 'ALL') queryParams.push(`date=${selectedDate}`);
+      if (selectedBarberId && selectedBarberId !== 'ALL') queryParams.push(`barberId=${selectedBarberId}`);
+      if (statusFilter && statusFilter !== 'ALL') queryParams.push(`status=${statusFilter}`);
 
+      const queryUrl = `/api/appointments${queryParams.length > 0 ? `?${queryParams.join('&')}` : ''}`;
       const appRes = await fetch(queryUrl);
       if (appRes.ok) {
         const aData = await appRes.json();
@@ -100,6 +108,7 @@ export default function AdminDashboardPage() {
       console.error('Erro ao carregar dashboard:', err);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -113,6 +122,11 @@ export default function AdminDashboardPage() {
     }
   }, [user, authLoading, selectedDate, selectedBarberId, statusFilter]);
 
+  const handleRefresh = () => {
+    setRefreshing(true);
+    loadDashboardData();
+  };
+
   // Update Status
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     try {
@@ -123,26 +137,30 @@ export default function AdminDashboardPage() {
       });
 
       if (res.ok) {
-        loadDashboardData();
+        setAppointments((prev) =>
+          prev.map((app) => (app.id === id ? { ...app, status: newStatus } : app))
+        );
+        // Recarregar métricas
+        const mRes = await fetch('/api/admin/metrics');
+        if (mRes.ok) setMetrics(await mRes.json());
       } else {
-        const err = await res.json();
-        alert(err.error || 'Erro ao alterar status.');
+        alert('Não foi possível alterar o status.');
       }
-    } catch (e) {
-      alert('Erro de conexão.');
+    } catch (err) {
+      alert('Erro ao atualizar status.');
     }
   };
 
-  // Create Quick Walk-in Appointment
-  const handleCreateQuickBooking = async (e: React.FormEvent) => {
+  // Create Walk-in Booking
+  const handleCreateWalkIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!modalClientName || !modalClientPhone || !modalServiceId || !modalBarberId || !modalDate || !modalTime) {
-      alert('Preencha todos os campos obrigatórios!');
+    if (!modalClientName || !modalClientPhone || !modalServiceId || !modalBarberId) {
+      alert('Preencha os campos obrigatórios.');
       return;
     }
 
+    setModalSubmitting(true);
     try {
-      setModalSubmitting(true);
       const res = await fetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -178,7 +196,7 @@ export default function AdminDashboardPage() {
   // Generate WhatsApp reminder link
   const getWhatsAppReminderLink = (app: AppointmentItem) => {
     const cleanPhone = cleanPhoneDigits(app.clientPhone);
-    const msg = `💈 Olá *${app.clientName}*! Tudo bem? Passando para lembrar do seu horário de *${app.service.name}* hoje às *${app.timeSlot}* na *Mazzoni Barbershop* com o barbeiro *${app.barber.name}*. Estamos te aguardando!`;
+    const msg = `💈 Olá *${app.clientName}*! Passando para lembrar do seu horário de *${app.service?.name || 'atendimento'}* no dia *${formatDatePtBR(app.date)}* às *${app.timeSlot}* na *Mazzoni Barbershop* com o barbeiro *${app.barber?.name || ''}*. Estamos te aguardando!`;
     return `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -186,7 +204,7 @@ export default function AdminDashboardPage() {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-3 bg-dark-950">
         <Loader2 className="w-8 h-8 text-gold-400 animate-spin" />
-        <p className="text-zinc-400 text-sm">Carregando painel do barbeiro...</p>
+        <p className="text-zinc-400 text-sm">Carregando painel da barbearia...</p>
       </div>
     );
   }
@@ -204,11 +222,18 @@ export default function AdminDashboardPage() {
               </span>
               <span className="text-xs text-zinc-500">• {user?.name}</span>
             </div>
-            <h1 className="text-3xl font-serif font-black text-white mt-1">
-              Gestão da Barbearia
+            <h1 className="text-3xl font-serif font-black text-white mt-1 flex items-center gap-3">
+              <span>Gestão da Barbearia</span>
+              <button
+                onClick={handleRefresh}
+                className="p-1.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-400 hover:text-gold-400 border border-dark-750 transition-all"
+                title="Atualizar Dados"
+              >
+                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-gold-400' : ''}`} />
+              </button>
             </h1>
             <p className="text-zinc-400 text-sm">
-              Acompanhe a fila de atendimentos, faturamento e controle de horários
+              Acompanhe todos os agendamentos dos clientes em tempo real, equipe e faturamento
             </p>
           </div>
 
@@ -235,7 +260,7 @@ export default function AdminDashboardPage() {
                 if (services.length > 0) setModalServiceId(services[0].id);
                 setShowModal(true);
               }}
-              className="btn-gold px-5 py-2.5 rounded-xl font-bold text-dark-950 text-sm flex items-center gap-2 shadow-gold"
+              className="btn-gold px-5 py-2.5 rounded-xl font-bold text-dark-950 text-sm flex items-center gap-2 shadow-gold hover:scale-105 transition-transform"
             >
               <Plus className="w-4 h-4" />
               <span>Agendamento Balcão</span>
@@ -298,7 +323,7 @@ export default function AdminDashboardPage() {
               <p className="text-3xl font-serif font-black text-gold-400 mt-2">
                 {formatCurrency(metrics.totalRevenue)}
               </p>
-              <p className="text-xs text-zinc-400 mt-1">Total de agendamentos válidos</p>
+              <p className="text-xs text-zinc-400 mt-1">Total de agendamentos no sistema: {metrics.totalAppointments}</p>
             </div>
           </div>
         )}
@@ -306,14 +331,49 @@ export default function AdminDashboardPage() {
         {/* Barra de Filtros e Busca */}
         <div className="bg-dark-900 border border-dark-750 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            {/* Seletor de Data */}
+            
+            {/* Atalhos Rápidos de Data */}
+            <div className="flex items-center gap-1.5 bg-dark-850 p-1 rounded-xl border border-dark-750">
+              <button
+                onClick={() => setSelectedDate('ALL')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  selectedDate === 'ALL'
+                    ? 'bg-gold-500 text-dark-950 font-bold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Todos os Dias
+              </button>
+              <button
+                onClick={() => setSelectedDate(todayStr)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  selectedDate === todayStr
+                    ? 'bg-gold-500 text-dark-950 font-bold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Hoje
+              </button>
+              <button
+                onClick={() => setSelectedDate(tomorrowStr)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  selectedDate === tomorrowStr
+                    ? 'bg-gold-500 text-dark-950 font-bold'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                Amanhã
+              </button>
+            </div>
+
+            {/* Seletor de Data Específica */}
             <div className="flex items-center space-x-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Data:</span>
               <input
                 type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-gold-400"
+                value={selectedDate === 'ALL' ? '' : selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value || 'ALL')}
+                className="bg-dark-800 border border-dark-700 rounded-xl px-3 py-1.5 text-white text-xs sm:text-sm focus:outline-none focus:border-gold-400"
               />
             </div>
 
@@ -323,7 +383,7 @@ export default function AdminDashboardPage() {
               <select
                 value={selectedBarberId}
                 onChange={(e) => setSelectedBarberId(e.target.value)}
-                className="bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-gold-400"
+                className="bg-dark-800 border border-dark-700 rounded-xl px-3 py-1.5 text-white text-xs sm:text-sm focus:outline-none focus:border-gold-400"
               >
                 <option value="">Todos os Barbeiros</option>
                 {barbers.map((b) => (
@@ -363,10 +423,19 @@ export default function AdminDashboardPage() {
           <div className="px-6 py-4 border-b border-dark-800 flex items-center justify-between">
             <h3 className="font-serif font-bold text-white text-lg flex items-center gap-2">
               <Clock className="w-5 h-5 text-gold-400" />
-              <span>Agenda de Atendimentos ({formatDatePtBR(selectedDate)})</span>
+              <span>
+                Agenda de Atendimentos{' '}
+                {selectedDate === 'ALL'
+                  ? '(Todos os Agendamentos)'
+                  : selectedDate === todayStr
+                  ? '(Hoje)'
+                  : selectedDate === tomorrowStr
+                  ? '(Amanhã)'
+                  : `(${formatDatePtBR(selectedDate)})`}
+              </span>
             </h3>
             <span className="text-xs text-zinc-400">
-              {appointments.length} {appointments.length === 1 ? 'atendimento' : 'atendimentos'}
+              {appointments.length} {appointments.length === 1 ? 'atendimento listado' : 'atendimentos listados'}
             </span>
           </div>
 
@@ -379,14 +448,14 @@ export default function AdminDashboardPage() {
             <div className="text-center py-16 space-y-3">
               <Calendar className="w-10 h-10 text-zinc-600 mx-auto" />
               <p className="text-zinc-300 font-medium">Nenhum agendamento encontrado para estes filtros.</p>
-              <p className="text-xs text-zinc-500">Altere a data ou barbeiro para ver outros atendimentos.</p>
+              <p className="text-xs text-zinc-500">Clique em "Todos os Dias" para ver todos os horários marcados.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-zinc-300">
                 <thead className="bg-dark-850 text-[11px] uppercase tracking-wider text-zinc-400 font-semibold border-b border-dark-800">
                   <tr>
-                    <th className="px-6 py-4">Horário</th>
+                    <th className="px-6 py-4">Data & Horário</th>
                     <th className="px-6 py-4">Cliente & WhatsApp</th>
                     <th className="px-6 py-4">Serviço & Preço</th>
                     <th className="px-6 py-4">Barbeiro</th>
@@ -395,152 +464,164 @@ export default function AdminDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-dark-800">
-                  {appointments.map((app) => (
-                    <tr key={app.id} className="hover:bg-dark-850/50 transition-colors">
-                      {/* Horário */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="font-serif font-black text-gold-400 text-base">
-                          {app.timeSlot}
-                        </div>
-                        <span className="text-[11px] text-zinc-500">{formatDatePtBR(app.date)}</span>
-                      </td>
+                  {appointments.map((app) => {
+                    const isToday = app.date === todayStr;
+                    const isTomorrow = app.date === tomorrowStr;
 
-                      {/* Cliente */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="font-semibold text-white">{app.clientName}</p>
-                        <a
-                          href={`https://wa.me/55${cleanPhoneDigits(app.clientPhone)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs text-emerald-400 hover:underline flex items-center gap-1 mt-0.5"
-                        >
-                          <MessageSquare className="w-3 h-3" />
-                          <span>{app.clientPhone}</span>
-                        </a>
-                        {app.notes && (
-                          <p className="text-[11px] text-zinc-400 italic mt-0.5 max-w-xs truncate">
-                            Obs: {app.notes}
+                    return (
+                      <tr key={app.id} className="hover:bg-dark-850/50 transition-colors">
+                        {/* Data & Horário */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="font-serif font-black text-gold-400 text-base">
+                              {app.timeSlot}
+                            </span>
+                            {isToday && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                Hoje
+                              </span>
+                            )}
+                            {isTomorrow && (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                                Amanhã
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs text-zinc-400">{formatDatePtBR(app.date)}</span>
+                        </td>
+
+                        {/* Cliente */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <p className="font-semibold text-white">{app.clientName}</p>
+                          <a
+                            href={`https://wa.me/55${cleanPhoneDigits(app.clientPhone)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-emerald-400 hover:underline flex items-center gap-1 mt-0.5"
+                          >
+                            <MessageSquare className="w-3 h-3" />
+                            <span>{app.clientPhone}</span>
+                          </a>
+                          {app.notes && (
+                            <p className="text-[11px] text-zinc-400 italic mt-0.5 max-w-xs truncate">
+                              Obs: {app.notes}
+                            </p>
+                          )}
+                        </td>
+
+                        {/* Serviço */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <p className="font-medium text-zinc-200">{app.service?.name}</p>
+                          <p className="text-xs font-serif font-bold text-gold-400 mt-0.5">
+                            {formatCurrency(app.service?.price || 0)} • {app.service?.durationMinutes} min
                           </p>
-                        )}
-                      </td>
+                        </td>
 
-                      {/* Serviço */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="font-medium text-zinc-200">{app.service?.name}</p>
-                        <p className="text-xs font-serif font-bold text-gold-400 mt-0.5">
-                          {formatCurrency(app.service?.price || 0)} • {app.service?.durationMinutes} min
-                        </p>
-                      </td>
+                        {/* Barbeiro */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 h-6 rounded-full bg-dark-750 text-gold-400 flex items-center justify-center text-xs font-bold">
+                              {app.barber?.name?.charAt(0) || 'B'}
+                            </span>
+                            <span className="text-zinc-300 font-medium text-xs sm:text-sm">
+                              {app.barber?.name}
+                            </span>
+                          </div>
+                        </td>
 
-                      {/* Barbeiro */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-dark-750 text-gold-400 flex items-center justify-center text-xs font-bold">
-                            {app.barber?.name.charAt(0)}
-                          </span>
-                          <span className="text-zinc-300 font-medium text-xs sm:text-sm">
-                            {app.barber?.name}
-                          </span>
-                        </div>
-                      </td>
+                        {/* Status */}
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          {app.status === 'CONFIRMED' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                              <Check className="w-3 h-3" />
+                              Confirmado
+                            </span>
+                          )}
+                          {app.status === 'COMPLETED' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                              <CheckCircle className="w-3 h-3" />
+                              Concluído
+                            </span>
+                          )}
+                          {app.status === 'CANCELLED' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                              <X className="w-3 h-3" />
+                              Cancelado
+                            </span>
+                          )}
+                        </td>
 
-                      {/* Status */}
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        {app.status === 'CONFIRMED' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            Confirmado
-                          </span>
-                        )}
-                        {app.status === 'COMPLETED' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                            Concluído
-                          </span>
-                        )}
-                        {app.status === 'CANCELLED' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
-                            Cancelado
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Ações Rápidas */}
-                      <td className="px-6 py-4 whitespace-nowrap text-right space-x-2">
-                        {/* Enviar Lembrete no WhatsApp */}
-                        <a
-                          href={getWhatsAppReminderLink(app)}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Enviar lembrete via WhatsApp"
-                          className="inline-flex p-2 rounded-lg bg-dark-800 hover:bg-emerald-600 text-emerald-400 hover:text-white border border-dark-700 transition-colors"
-                        >
-                          <MessageSquare className="w-4 h-4" />
-                        </a>
-
-                        {/* Concluir Atendimento */}
-                        {app.status !== 'COMPLETED' && (
-                          <button
-                            onClick={() => handleUpdateStatus(app.id, 'COMPLETED')}
-                            title="Marcar como Concluído"
-                            className="p-2 rounded-lg bg-dark-800 hover:bg-blue-600 text-blue-400 hover:text-white border border-dark-700 transition-colors"
+                        {/* Ações */}
+                        <td className="px-6 py-4 whitespace-nowrap text-right space-x-2">
+                          {/* Botão WhatsApp */}
+                          <a
+                            href={getWhatsAppReminderLink(app)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-medium border border-emerald-500/30 transition-colors"
+                            title="Enviar lembrete via WhatsApp"
                           >
-                            <Check className="w-4 h-4" />
-                          </button>
-                        )}
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </a>
 
-                        {/* Reativar / Confirmar */}
-                        {app.status === 'CANCELLED' && (
-                          <button
-                            onClick={() => handleUpdateStatus(app.id, 'CONFIRMED')}
-                            title="Reativar e Confirmar"
-                            className="p-2 rounded-lg bg-dark-800 hover:bg-emerald-600 text-emerald-400 hover:text-white border border-dark-700 transition-colors"
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                          </button>
-                        )}
+                          {/* Concluir Atendimento */}
+                          {app.status === 'CONFIRMED' && (
+                            <button
+                              onClick={() => handleUpdateStatus(app.id, 'COMPLETED')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 text-xs font-medium border border-blue-500/30 transition-colors"
+                              title="Marcar como Concluído"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Concluir</span>
+                            </button>
+                          )}
 
-                        {/* Cancelar */}
-                        {app.status !== 'CANCELLED' && (
-                          <button
-                            onClick={() => handleUpdateStatus(app.id, 'CANCELLED')}
-                            title="Cancelar Atendimento"
-                            className="p-2 rounded-lg bg-dark-800 hover:bg-red-600 text-red-400 hover:text-white border border-dark-700 transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                          {/* Cancelar Atendimento */}
+                          {app.status === 'CONFIRMED' && (
+                            <button
+                              onClick={() => handleUpdateStatus(app.id, 'CANCELLED')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium border border-red-500/30 transition-colors"
+                              title="Cancelar Horário"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Cancelar</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
         </div>
 
-        {/* Modal de Agendamento Rápido no Balcão */}
+        {/* Modal de Agendamento Balcão */}
         {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-dark-900 border border-dark-700 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/80 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-dark-900 border border-gold-500/30 rounded-3xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto shadow-2xl">
               <div className="flex items-center justify-between pb-4 border-b border-dark-800">
-                <h3 className="font-serif font-bold text-xl text-white flex items-center gap-2">
+                <div className="flex items-center space-x-2">
                   <Scissors className="w-5 h-5 text-gold-400" />
-                  <span>Novo Agendamento (Balcão)</span>
-                </h3>
+                  <h3 className="font-serif font-bold text-lg text-white">Agendamento de Balcão</h3>
+                </div>
                 <button
                   onClick={() => setShowModal(false)}
-                  className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-dark-800"
+                  className="p-1 rounded-lg text-zinc-400 hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateQuickBooking} className="space-y-4 mt-4">
+              <form onSubmit={handleCreateWalkIn} className="space-y-4 mt-4">
                 <div className="space-y-1">
                   <label className="text-xs font-semibold uppercase text-zinc-300">Nome do Cliente *</label>
                   <input
                     type="text"
                     required
-                    placeholder="Nome do cliente"
+                    placeholder="Ex: Carlos Silva"
                     value={modalClientName}
                     onChange={(e) => setModalClientName(e.target.value)}
                     className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-sm focus:outline-none focus:border-gold-400"
@@ -548,13 +629,12 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase text-zinc-300">WhatsApp *</label>
+                  <label className="text-xs font-semibold uppercase text-zinc-300">WhatsApp / Celular *</label>
                   <input
                     type="tel"
                     required
                     placeholder="(11) 99999-9999"
                     value={modalClientPhone}
-                    maxLength={15}
                     onChange={(e) => setModalClientPhone(formatPhoneNumber(e.target.value))}
                     className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-sm focus:outline-none focus:border-gold-400"
                   />
@@ -566,7 +646,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={modalServiceId}
                       onChange={(e) => setModalServiceId(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     >
                       {services.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -581,7 +661,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={modalBarberId}
                       onChange={(e) => setModalBarberId(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     >
                       {barbers.map((b) => (
                         <option key={b.id} value={b.id}>
@@ -600,7 +680,7 @@ export default function AdminDashboardPage() {
                       required
                       value={modalDate}
                       onChange={(e) => setModalDate(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     />
                   </div>
 
@@ -611,23 +691,23 @@ export default function AdminDashboardPage() {
                       required
                       value={modalTime}
                       onChange={(e) => setModalTime(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase text-zinc-300">Notas / Observação</label>
-                  <input
-                    type="text"
-                    placeholder="Cliente presencial balcão"
+                  <label className="text-xs font-semibold uppercase text-zinc-300">Observações (Opcional)</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Ex: Cliente tem preferência por fade alto..."
                     value={modalNotes}
                     onChange={(e) => setModalNotes(e.target.value)}
                     className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-sm focus:outline-none focus:border-gold-400"
                   />
                 </div>
 
-                <div className="pt-3 flex justify-end gap-3">
+                <div className="pt-3 flex justify-end gap-3 border-t border-dark-800">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
@@ -640,7 +720,12 @@ export default function AdminDashboardPage() {
                     disabled={modalSubmitting}
                     className="btn-gold px-6 py-2.5 rounded-xl text-xs font-bold text-dark-950 flex items-center gap-2 shadow-gold"
                   >
-                    {modalSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Salvar Agendamento'}
+                    {modalSubmitting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CheckCircle className="w-4 h-4" />
+                    )}
+                    <span>Confirmar Agendamento</span>
                   </button>
                 </div>
               </form>
