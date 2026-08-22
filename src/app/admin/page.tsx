@@ -28,11 +28,13 @@ import {
   Sparkles,
   Layers,
   RefreshCw,
+  Shield,
+  LogOut,
 } from 'lucide-react';
 import { formatCurrency, formatPhoneNumber, cleanPhoneDigits, formatDatePtBR } from '@/lib/utils';
 
 export default function AdminDashboardPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const router = useRouter();
 
   // Metrics
@@ -67,9 +69,9 @@ export default function AdminDashboardPage() {
   const tomorrowStr = tomorrowObj.toISOString().split('T')[0];
 
   // Load Data
-  const loadDashboardData = async () => {
+  const loadDashboardData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
       const [metricsRes, barbersRes, servicesRes] = await Promise.all([
         fetch('/api/admin/metrics'),
@@ -114,10 +116,13 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (!authLoading) {
-      if (!user || (user.role !== 'ADMIN' && user.role !== 'BARBER')) {
-        router.push('/login');
-      } else {
+      if (user && (user.role === 'ADMIN' || user.role === 'BARBER')) {
         loadDashboardData();
+        // Auto-refresh a cada 10 segundos para sincronizar agendamentos feitos por clientes
+        const interval = setInterval(() => {
+          loadDashboardData(true);
+        }, 10000);
+        return () => clearInterval(interval);
       }
     }
   }, [user, authLoading, selectedDate, selectedBarberId, statusFilter]);
@@ -209,6 +214,60 @@ export default function AdminDashboardPage() {
     );
   }
 
+  // Se o usuário estiver conectado como CLIENTE, mostra aviso claro em vez de erro
+  if (user && user.role === 'CLIENT') {
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center p-6 text-center bg-dark-950">
+        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-lg">
+          <Shield className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-serif font-bold text-white mb-2">Painel Restrito a Administradores</h2>
+        <p className="text-zinc-400 text-sm max-w-md mb-6 leading-relaxed">
+          Você está atualmente conectado com a conta de cliente (<strong className="text-white">{user.name}</strong>). Para gerenciar a agenda geral da barbearia, faça login com a conta de Administrador.
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            onClick={async () => {
+              await logout();
+              router.push('/login');
+            }}
+            className="btn-gold px-6 py-2.5 rounded-xl font-bold text-dark-950 text-sm flex items-center gap-2"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Entrar como Administrador</span>
+          </button>
+          <Link
+            href="/meus-agendamentos"
+            className="px-5 py-2.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-300 text-sm font-semibold border border-dark-700 transition-colors"
+          >
+            Ver Meus Agendamentos
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Se não estiver logado
+  if (!user) {
+    return (
+      <div className="min-h-[80vh] flex flex-col items-center justify-center p-6 text-center bg-dark-950">
+        <div className="w-16 h-16 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 mb-4 shadow-lg">
+          <Shield className="w-8 h-8" />
+        </div>
+        <h2 className="text-2xl font-serif font-bold text-white mb-2">Acesso Administrativo</h2>
+        <p className="text-zinc-400 text-sm max-w-md mb-6">
+          Faça login com sua conta de Administrador ou Barbeiro para acessar o painel.
+        </p>
+        <Link
+          href="/login"
+          className="btn-gold px-6 py-2.5 rounded-xl font-bold text-dark-950 text-sm inline-flex items-center gap-2"
+        >
+          <span>Fazer Login</span>
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[85vh] bg-dark-950 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -220,14 +279,17 @@ export default function AdminDashboardPage() {
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-gold-500/10 text-gold-400 border border-gold-500/20">
                 Painel Administrativo
               </span>
-              <span className="text-xs text-zinc-500">• {user?.name}</span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Tempo Real
+              </span>
             </div>
             <h1 className="text-3xl font-serif font-black text-white mt-1 flex items-center gap-3">
               <span>Gestão da Barbearia</span>
               <button
                 onClick={handleRefresh}
                 className="p-1.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-400 hover:text-gold-400 border border-dark-750 transition-all"
-                title="Atualizar Dados"
+                title="Atualizar Dados Agora"
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-gold-400' : ''}`} />
               </button>
@@ -646,7 +708,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={modalServiceId}
                       onChange={(e) => setModalServiceId(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     >
                       {services.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -661,7 +723,7 @@ export default function AdminDashboardPage() {
                     <select
                       value={modalBarberId}
                       onChange={(e) => setModalBarberId(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     >
                       {barbers.map((b) => (
                         <option key={b.id} value={b.id}>
@@ -680,7 +742,7 @@ export default function AdminDashboardPage() {
                       required
                       value={modalDate}
                       onChange={(e) => setModalDate(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     />
                   </div>
 
@@ -691,7 +753,7 @@ export default function AdminDashboardPage() {
                       required
                       value={modalTime}
                       onChange={(e) => setModalTime(e.target.value)}
-                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3.5 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
+                      className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-gold-400"
                     />
                   </div>
                 </div>
