@@ -4,13 +4,13 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Limpando banco de dados...');
-  await prisma.appointment.deleteMany({});
-  await prisma.service.deleteMany({});
-  await prisma.barber.deleteMany({});
-  await prisma.user.deleteMany({});
+  const usersCount = await prisma.user.count();
+  if (usersCount > 0) {
+    console.log('Banco de dados já contém registros. Pulando seed inicial.');
+    return;
+  }
 
-  console.log('Criando usuários...');
+  console.log('Criando usuários iniciais...');
   const adminPassword = await bcrypt.hash('admin123', 10);
   const clientPassword = await bcrypt.hash('cliente123', 10);
 
@@ -175,7 +175,7 @@ async function main() {
       popular: false,
       imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&h=400&fit=crop',
     },
-    // OUTROS
+    // TRATAMENTOS
     {
       name: 'Design de Sobrancelha na Navalha',
       category: 'TRATAMENTO',
@@ -191,10 +191,7 @@ async function main() {
     await prisma.service.create({ data: s });
   }
 
-  // Pegar serviços criados para vincular alguns agendamentos de exemplo
   const createdServices = await prisma.service.findMany();
-
-  console.log('Criando agendamentos de demonstração...');
   const today = new Date().toISOString().split('T')[0];
 
   await prisma.appointment.create({
@@ -209,20 +206,6 @@ async function main() {
       userId: client.id,
       barberId: barber1.id,
       serviceId: createdServices[0].id,
-    }
-  });
-
-  await prisma.appointment.create({
-    data: {
-      clientName: 'Carlos Eduardo',
-      clientPhone: '(11) 97777-6666',
-      clientEmail: 'carlos@exemplo.com',
-      date: today,
-      timeSlot: '16:30',
-      status: 'CONFIRMED',
-      notes: 'Cliente preferencial.',
-      barberId: barber2.id,
-      serviceId: createdServices[1].id,
     }
   });
 
