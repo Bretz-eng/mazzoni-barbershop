@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  password     String
+  phone        String
+  role         String        @default("CLIENT") // "CLIENT", "BARBER", "ADMIN"
+  avatar       String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+}
+
+model Service {
+  id              String        @id @default(uuid())
+  name            String
+  category        String        // "CORTE", "BARBA", "PIGMENTACAO", "COMBO", "TRATAMENTO"
+  description     String
+  price           Float
+  durationMinutes Int           @default(30)
+  imageUrl        String?
+  popular         Boolean       @default(false)
+  active          Boolean       @default(true)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  appointments    Appointment[]
+}
+
+model Barber {
+  id                String        @id @default(uuid())
+  name              String
+  bio               String?
+  avatarUrl         String?
+  specialties       String?       // "Degradê, Barba Terapia, Pigmentação"
+  workingHoursStart String        @default("09:00")
+  workingHoursEnd   String        @default("19:00")
+  lunchStart        String        @default("12:00")
+  lunchEnd          String        @default("13:00")
+  workingDays       String        @default("1,2,3,4,5,6") // Seg(1) a Sáb(6)
+  active            Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  appointments      Appointment[]
+}
+
+model Appointment {
+  id           String   @id @default(uuid())
+  clientName   String
+  clientPhone  String   // WhatsApp formatado
+  clientEmail  String?
+  date         String   // Formato YYYY-MM-DD
+  timeSlot     String   // Formato HH:mm
+  status       String   @default("CONFIRMED") // "PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"
+  notes        String?
+  
+  // Relacionamentos
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  serviceId    String
+  service      Service  @relation(fields: [serviceId], references: [id])
+  
+  barberId     String
+  barber       Barber   @relation(fields: [barberId], references: [id])
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
