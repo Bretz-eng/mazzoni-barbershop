@@ -158,7 +158,7 @@ export default async function HomePage() {
               </div>
               <h3 className="text-xl font-serif font-bold text-white mb-3">Conforto & Cortesia</h3>
               <p className="text-zinc-400 text-sm leading-relaxed">
-                Ambiente climatizado, cerveja gelada, café espresso premium e toalha quente com óleos essenciais para relaxamento total.
+                Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.
               </p>
             </div>
           </div>
