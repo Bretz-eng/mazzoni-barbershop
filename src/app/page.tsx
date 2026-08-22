@@ -14,11 +14,13 @@ import {
   Calendar,
 } from 'lucide-react';
 import { prisma } from '@/lib/db';
+import { ensureDatabaseReady } from '@/lib/init-db';
 import ServiceCard from '@/components/ServiceCard';
 
 // Fetch initial services & barbers directly from DB on server render
 async function getHomeData() {
   try {
+    await ensureDatabaseReady();
     const [services, barbers] = await Promise.all([
       prisma.service.findMany({
         where: { active: true },

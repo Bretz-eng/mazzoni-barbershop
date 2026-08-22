@@ -3,11 +3,14 @@ import { prisma } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { formatPhoneNumber, formatDatePtBR } from '@/lib/utils';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
+import { ensureDatabaseReady } from '@/lib/init-db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const session = getUserFromRequest(req);
     const { searchParams } = new URL(req.url);
     const date = searchParams.get('date');
@@ -73,6 +76,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const session = getUserFromRequest(req);
     const body = await req.json();
     const {

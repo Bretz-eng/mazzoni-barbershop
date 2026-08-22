@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { ensureDatabaseReady } from '@/lib/init-db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const { searchParams } = new URL(req.url);
     const date = searchParams.get('date'); // YYYY-MM-DD
     const barberId = searchParams.get('barberId');

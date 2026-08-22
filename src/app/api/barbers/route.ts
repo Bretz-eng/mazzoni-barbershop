@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
+import { ensureDatabaseReady } from '@/lib/init-db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const barbers = await prisma.barber.findMany({
       where: { active: true },
       orderBy: { name: 'asc' },
@@ -20,6 +23,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const session = getUserFromRequest(req);
     if (!session || session.role !== 'ADMIN') {
       return NextResponse.json({ error: 'Acesso não autorizado.' }, { status: 403 });

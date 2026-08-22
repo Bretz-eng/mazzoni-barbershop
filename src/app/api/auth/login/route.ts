@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { comparePassword, signToken, hashPassword } from '@/lib/auth';
+import { ensureDatabaseReady } from '@/lib/init-db';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    // Garante que as tabelas e o admin existem no PostgreSQL
+    await ensureDatabaseReady();
+
     const body = await req.json();
     const { email, password } = body;
 
@@ -22,22 +26,19 @@ export async function POST(req: NextRequest) {
       where: { email: cleanEmail },
     });
 
-    // Se o banco estiver vazio e for o admin de demonstração, cria automaticamente
+    // Se for o admin e ainda não existir por algum motivo, cria
     if (!user && cleanEmail === 'admin@mazzoni.com') {
-      const usersCount = await prisma.user.count().catch(() => 0);
-      if (usersCount === 0) {
-        const adminPass = await hashPassword('admin123');
-        user = await prisma.user.create({
-          data: {
-            name: 'Lucas Mazzoni (Admin)',
-            email: 'admin@mazzoni.com',
-            password: adminPass,
-            phone: '(11) 99999-8888',
-            role: 'ADMIN',
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop',
-          },
-        });
-      }
+      const adminPass = await hashPassword('admin123');
+      user = await prisma.user.create({
+        data: {
+          name: 'Lucas Mazzoni (Admin)',
+          email: 'admin@mazzoni.com',
+          password: adminPass,
+          phone: '(11) 99999-8888',
+          role: 'ADMIN',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop',
+        },
+      });
     }
 
     if (!user) {
@@ -85,8 +86,7 @@ export async function POST(req: NextRequest) {
     console.error('Erro no login:', error);
     return NextResponse.json(
       {
-        error: 'Erro de conexão com o banco de dados. Verifique se a variável DATABASE_URL do PostgreSQL está configurada no Railway.',
-        details: error?.message || 'Database connection error',
+        error: `Erro ao autenticar: ${error?.message || 'Falha de comunicação com o banco de dados.'}`,
       },
       { status: 500 }
     );

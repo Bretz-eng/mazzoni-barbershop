@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
+import { ensureDatabaseReady } from '@/lib/init-db';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const { searchParams } = new URL(req.url);
     const category = searchParams.get('category');
-    const all = searchParams.get('all') === 'true'; // For admin to see inactive ones too
+    const all = searchParams.get('all') === 'true';
 
     const whereClause: any = {};
     if (!all) {
@@ -32,6 +35,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureDatabaseReady();
+
     const session = getUserFromRequest(req);
     if (!session || (session.role !== 'ADMIN' && session.role !== 'BARBER')) {
       return NextResponse.json({ error: 'Acesso não autorizado.' }, { status: 403 });
