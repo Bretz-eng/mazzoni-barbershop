@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -21,6 +21,9 @@ import {
   Calendar,
   Coffee,
   Scissors,
+  Upload,
+  Image as ImageIcon,
+  Camera,
 } from 'lucide-react';
 
 const DAYS_OF_WEEK = [
@@ -36,6 +39,7 @@ const DAYS_OF_WEEK = [
 export default function AdminEquipePage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [barbers, setBarbers] = useState<BarberItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,6 +49,7 @@ export default function AdminEquipePage() {
   const [showModal, setShowModal] = useState(false);
   const [editingBarber, setEditingBarber] = useState<BarberItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showUrlInput, setShowUrlInput] = useState(false);
 
   // Form Fields
   const [name, setName] = useState('');
@@ -93,6 +98,7 @@ export default function AdminEquipePage() {
     setLunchStart('12:00');
     setLunchEnd('13:00');
     setSelectedDays(['1', '2', '3', '4', '5', '6']);
+    setShowUrlInput(false);
     setShowModal(true);
   };
 
@@ -107,12 +113,51 @@ export default function AdminEquipePage() {
     setLunchStart(barber.lunchStart || '12:00');
     setLunchEnd(barber.lunchEnd || '13:00');
     setSelectedDays(barber.workingDays ? barber.workingDays.split(',').map((d) => d.trim()) : ['1', '2', '3', '4', '5', '6']);
+    setShowUrlInput(false);
     setShowModal(true);
+  };
+
+  // Upload e Redimensionamento automático de foto do PC
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_DIM = 600;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_DIM) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          }
+        } else {
+          if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, width, height);
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.88);
+        setAvatarUrl(compressedBase64);
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
   };
 
   const toggleDay = (dayId: string) => {
     if (selectedDays.includes(dayId)) {
-      if (selectedDays.length === 1) return; // manter ao menos 1 dia
+      if (selectedDays.length === 1) return;
       setSelectedDays(selectedDays.filter((d) => d !== dayId));
     } else {
       setSelectedDays([...selectedDays, dayId]);
@@ -138,7 +183,6 @@ export default function AdminEquipePage() {
       };
 
       if (editingBarber) {
-        // Atualizar existente
         const res = await fetch(`/api/barbers/${editingBarber.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -149,7 +193,6 @@ export default function AdminEquipePage() {
           await loadBarbers();
         }
       } else {
-        // Cadastrar novo
         const res = await fetch('/api/barbers', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -234,7 +277,7 @@ export default function AdminEquipePage() {
               <span>Gestão de Equipe & Barbeiros</span>
             </h1>
             <p className="text-zinc-400 text-sm mt-1">
-              Cadastre e edite os profissionais, horários de expediente e disponibilidade de agenda.
+              Cadastre e edite os profissionais, fotos do perfil, horários de expediente e disponibilidade.
             </p>
           </div>
 
@@ -308,7 +351,7 @@ export default function AdminEquipePage() {
                       <img
                         src={barber.avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop'}
                         alt={barber.name}
-                        className="w-14 h-14 rounded-full object-cover border-2 border-gold-500/30 shadow-md"
+                        className="w-14 h-14 rounded-full object-cover border-2 border-gold-500/30 shadow-md bg-dark-800"
                       />
                       <div>
                         <h3 className="text-lg font-serif font-bold text-white leading-snug">{barber.name}</h3>
@@ -454,7 +497,7 @@ export default function AdminEquipePage() {
                     <h2 className="text-xl font-serif font-bold text-white">
                       {editingBarber ? 'Editar Barbeiro' : 'Cadastrar Novo Barbeiro'}
                     </h2>
-                    <p className="text-zinc-400 text-xs">Preencha as informações do profissional</p>
+                    <p className="text-zinc-400 text-xs">Preencha as informações e adicione a foto do profissional</p>
                   </div>
                 </div>
                 <button
@@ -465,7 +508,82 @@ export default function AdminEquipePage() {
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-5">
+                
+                {/* SEÇÃO DE FOTO / UPLOAD DIRETO DO PC */}
+                <div className="p-4 rounded-2xl bg-dark-850 border border-dark-750">
+                  <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-3">
+                    Foto de Perfil do Barbeiro
+                  </label>
+
+                  <div className="flex flex-col sm:flex-row items-center gap-5">
+                    {/* Preview Circular */}
+                    <div className="relative group flex-shrink-0">
+                      <img
+                        src={avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop'}
+                        alt="Preview"
+                        className="w-20 h-20 rounded-full object-cover border-2 border-gold-500/50 shadow-lg bg-dark-800"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="absolute inset-0 rounded-full bg-dark-950/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity"
+                        title="Trocar Foto"
+                      >
+                        <Camera className="w-5 h-5 text-gold-400" />
+                      </button>
+                    </div>
+
+                    {/* Botões de Ação */}
+                    <div className="flex-1 w-full space-y-2 text-center sm:text-left">
+                      {/* Input de Arquivo Oculto */}
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleImageFileChange}
+                        accept="image/png, image/jpeg, image/jpg, image/webp"
+                        className="hidden"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-dark-950 font-bold text-xs flex items-center gap-2 shadow-md transition-all"
+                        >
+                          <Upload className="w-4 h-4" />
+                          <span>Escolher foto do Computador / Celular</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowUrlInput(!showUrlInput)}
+                          className="px-3 py-2 rounded-xl bg-dark-800 hover:bg-dark-750 text-zinc-400 hover:text-zinc-200 text-xs font-medium border border-dark-700 transition-colors"
+                        >
+                          {showUrlInput ? 'Ocultar Link' : 'Ou colar link'}
+                        </button>
+                      </div>
+
+                      <p className="text-[11px] text-zinc-400">
+                        Formatos aceitos: JPG, PNG ou WebP (A foto é ajustada automaticamente).
+                      </p>
+
+                      {/* Campo opcional de URL se o usuário preferir */}
+                      {showUrlInput && (
+                        <div className="pt-2 animate-in fade-in">
+                          <input
+                            type="url"
+                            placeholder="https://exemplo.com/foto.jpg"
+                            value={avatarUrl}
+                            onChange={(e) => setAvatarUrl(e.target.value)}
+                            className="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-gold-500"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Nome */}
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
@@ -477,20 +595,6 @@ export default function AdminEquipePage() {
                     placeholder="Ex: Pedro Henrique"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold-500 transition-colors"
-                  />
-                </div>
-
-                {/* Foto / Avatar URL */}
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                    URL da Foto de Perfil
-                  </label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
                     className="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold-500 transition-colors"
                   />
                 </div>
