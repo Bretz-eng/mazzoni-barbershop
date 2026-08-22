@@ -17,6 +17,9 @@ import { prisma } from '@/lib/db';
 import { ensureDatabaseReady } from '@/lib/init-db';
 import ServiceCard from '@/components/ServiceCard';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 // Fetch initial services & barbers directly from DB on server render
 async function getHomeData() {
   try {
