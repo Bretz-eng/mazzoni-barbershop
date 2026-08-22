@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Scissors, Calendar, User, Users, LogOut, Menu, X, Shield, Clock } from 'lucide-react';
+import { Scissors, Calendar, User, Users, LogOut, Menu, X, Shield, Clock, Sparkles } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -122,6 +122,13 @@ export default function Navbar() {
                               <Scissors className="w-4 h-4 mr-3 text-gold-400" />
                               Gestão de Serviços
                             </Link>
+                            <Link
+                              href="/admin/configuracoes"
+                              className="flex items-center px-4 py-2 text-sm text-zinc-300 hover:text-gold-400 hover:bg-dark-800 transition-colors"
+                            >
+                              <Sparkles className="w-4 h-4 mr-3 text-gold-400" />
+                              Personalizar Textos do Site
+                            </Link>
                           </>
                         )}
                       </>
@@ -238,6 +245,14 @@ export default function Navbar() {
                         >
                           <Scissors className="w-4 h-4 mr-3 text-gold-400" />
                           Gestão de Serviços
+                        </Link>
+                        <Link
+                          href="/admin/configuracoes"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center px-3 py-2 rounded-lg text-sm text-zinc-300 hover:bg-dark-800"
+                        >
+                          <Sparkles className="w-4 h-4 mr-3 text-gold-400" />
+                          Personalizar Textos do Site
                         </Link>
                       </>
                     )}

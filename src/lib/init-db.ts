@@ -74,6 +74,30 @@ export async function ensureDatabaseReady() {
       );
     `);
 
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS "SiteSetting" (
+        "id" TEXT PRIMARY KEY,
+        "heroBadge" TEXT NOT NULL,
+        "heroTitle" TEXT NOT NULL,
+        "heroSubtitle" TEXT NOT NULL,
+        "stat1Number" TEXT NOT NULL,
+        "stat1Label" TEXT NOT NULL,
+        "stat2Number" TEXT NOT NULL,
+        "stat2Label" TEXT NOT NULL,
+        "stat3Number" TEXT NOT NULL,
+        "stat3Label" TEXT NOT NULL,
+        "stat4Number" TEXT NOT NULL,
+        "stat4Label" TEXT NOT NULL,
+        "comfortTitle" TEXT NOT NULL,
+        "comfortText" TEXT NOT NULL,
+        "address" TEXT NOT NULL,
+        "phone" TEXT NOT NULL,
+        "whatsapp" TEXT NOT NULL,
+        "instagram" TEXT NOT NULL,
+        "updatedAt" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP NOT NULL
+      );
+    `);
+
     // 2. Verificar e criar Administrador padrão
     const adminExists = await prisma.user.findFirst({
       where: { email: 'admin@mazzoni.com' },
@@ -126,9 +150,9 @@ export async function ensureDatabaseReady() {
           {
             id: 'barber-gabriel',
             name: 'Gabriel Santos',
-            bio: 'Especialista em barboterapia tradicional e toalha quente.',
+            bio: 'Especialista em alinhamento de barba e cortes clássicos.',
             avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop',
-            specialties: 'Barbaterapia, Toalha Quente, Corte Clássico',
+            specialties: 'Barba Alinhada, Corte Clássico, Visagismo',
             workingHoursStart: '09:00',
             workingHoursEnd: '19:00',
             lunchStart: '12:00',
@@ -138,14 +162,14 @@ export async function ensureDatabaseReady() {
           {
             id: 'barber-diego',
             name: 'Diego Silva',
-            bio: 'Mestre em texturização, alinhamento capilar e pigmentação HD.',
-            avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop',
-            specialties: 'Pigmentação Capilar, Freestyle, Cortes Modernos',
+            bio: 'Referência em cortes urbanos, freestyle e texturizações.',
+            avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop',
+            specialties: 'Freestyle, Texturização, Degradê Americano',
             workingHoursStart: '10:00',
             workingHoursEnd: '20:00',
             lunchStart: '14:00',
             lunchEnd: '15:00',
-            workingDays: '1,2,3,4,5,6',
+            workingDays: '2,3,4,5,6',
           },
         ],
       });
@@ -157,66 +181,72 @@ export async function ensureDatabaseReady() {
       await prisma.service.createMany({
         data: [
           {
-            name: 'Combo Mazzoni VIP (Corte + Barba + Pigmentação)',
-            category: 'COMBO',
-            description: 'A experiência completa: corte visagista, toalha quente e pigmentação HD.',
-            price: 130.0,
-            durationMinutes: 75,
-            popular: true,
-            imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&h=400&fit=crop',
-          },
-          {
-            name: 'Combo Executivo (Corte + Barba)',
-            category: 'COMBO',
-            description: 'Corte degradê ou clássico e barba esculpida na navalha com toalha quente.',
-            price: 90.0,
-            durationMinutes: 60,
-            popular: true,
-            imageUrl: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600&h=400&fit=crop',
-          },
-          {
-            name: 'Corte Degradê / Fade Moderno',
+            name: 'Corte Tradicional / Degradê',
             category: 'CORTE',
-            description: 'Degradê na zero ou navalha, acabamento milimétrico e finalização.',
-            price: 55.0,
-            durationMinutes: 45,
+            description: 'Corte moderno com tesoura e máquina, degradê suave (fade) e finalização com pomada premium.',
+            price: 50.0,
+            durationMinutes: 30,
+            imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&h=400&fit=crop',
             popular: true,
-            imageUrl: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600&h=400&fit=crop',
           },
           {
-            name: 'Barba com Toalha Quente',
+            name: 'Barba Completa & Alinhamento',
             category: 'BARBA',
-            description: 'Modelagem da barba com navalhete, hidratação de pele e toalha quente.',
-            price: 45.0,
-            durationMinutes: 35,
-            popular: true,
-            imageUrl: 'https://images.unsplash.com/photo-1517832606299-7ae9b720a186?w=600&h=400&fit=crop',
-          },
-          {
-            name: 'Pigmentação de Barba',
-            category: 'PIGMENTACAO',
-            description: 'Técnica que preenche falhas, realça a densidade da barba e deixa contorno nítido.',
+            description: 'Modelagem completa com navalha descartável, hidratação de barba e pós-barba refrescante.',
             price: 40.0,
             durationMinutes: 30,
-            popular: true,
             imageUrl: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600&h=400&fit=crop',
+            popular: true,
           },
           {
-            name: 'Pigmentação Capilar / Disfarce HD',
-            category: 'PIGMENTACAO',
-            description: 'Realce e definição para cortes degradê disfarçando áreas ralas.',
-            price: 50.0,
-            durationMinutes: 35,
-            popular: false,
-            imageUrl: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&h=400&fit=crop',
+            name: 'Combo Mazzoni VIP (Corte + Barba + Pigmentação)',
+            category: 'COMBO',
+            description: 'A experiência completa de transformação com corte, barba alinhada e pigmentação capilar.',
+            price: 110.0,
+            durationMinutes: 70,
+            imageUrl: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600&h=400&fit=crop',
+            popular: true,
           },
         ],
       });
     }
 
+    // 5. Verificar e inicializar Configurações do Site (SiteSetting)
+    const settingsCount: any = await prisma.$queryRawUnsafe(`
+      SELECT count(*) as count FROM "SiteSetting" WHERE "id" = 'main-settings'
+    `).catch(() => [{ count: 0 }]);
+
+    if (Number(settingsCount[0]?.count || 0) === 0) {
+      await prisma.$executeRawUnsafe(`
+        INSERT INTO "SiteSetting" (
+          "id", "heroBadge", "heroTitle", "heroSubtitle",
+          "stat1Number", "stat1Label", "stat2Number", "stat2Label",
+          "stat3Number", "stat3Label", "stat4Number", "stat4Label",
+          "comfortTitle", "comfortText",
+          "address", "phone", "whatsapp", "instagram"
+        ) VALUES (
+          'main-settings',
+          'Mazzoni Barbershop • Estilo & Precisão',
+          'ELEVE SEU ESTILO AO NÍVEL MÁXIMO',
+          'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.',
+          '10k+', 'Cortes Realizados',
+          'Premium', 'Experiência Única',
+          '100%', 'Pontualidade',
+          'Online', 'Agendamento 24h',
+          'Conforto & Cortesia',
+          'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+          'Mazzoni Barbershop',
+          '(11) 99999-8888',
+          '5511999998888',
+          '@mazzonibarbershop'
+        )
+        ON CONFLICT ("id") DO NOTHING;
+      `).catch((err) => console.error('Erro ao semear SiteSetting:', err));
+    }
+
     isInitialized = true;
-    console.log('✅ Banco de dados PostgreSQL verificado e populado com sucesso!');
+    console.log('✅ Banco de dados PostgreSQL verificado com sucesso.');
   } catch (error) {
-    console.error('Erro na auto-inicialização do banco:', error);
+    console.error('⚠️ Erro ao inicializar banco de dados:', error);
   }
 }

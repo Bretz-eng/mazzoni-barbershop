@@ -12,6 +12,7 @@ import {
   MapPin,
   Phone,
   Calendar,
+  Instagram,
 } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { ensureDatabaseReady } from '@/lib/init-db';
@@ -20,11 +21,11 @@ import ServiceCard from '@/components/ServiceCard';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// Fetch initial services & barbers directly from DB on server render
+// Fetch initial services, barbers & site settings directly from DB on server render
 async function getHomeData() {
   try {
     await ensureDatabaseReady();
-    const [services, barbers] = await Promise.all([
+    const [services, barbers, settingsRows]: [any, any, any] = await Promise.all([
       prisma.service.findMany({
         where: { active: true },
         orderBy: [{ popular: 'desc' }, { price: 'asc' }],
@@ -32,15 +33,61 @@ async function getHomeData() {
       prisma.barber.findMany({
         where: { active: true },
       }),
+      prisma.$queryRawUnsafe(`SELECT * FROM "SiteSetting" WHERE "id" = 'main-settings' LIMIT 1`).catch(() => []),
     ]);
-    return { services, barbers };
+
+    const defaultSettings = {
+      heroBadge: 'Mazzoni Barbershop • Estilo & Precisão',
+      heroTitle: 'ELEVE SEU ESTILO AO NÍVEL MÁXIMO',
+      heroSubtitle: 'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.',
+      stat1Number: '10k+',
+      stat1Label: 'Cortes Realizados',
+      stat2Number: 'Premium',
+      stat2Label: 'Experiência Única',
+      stat3Number: '100%',
+      stat3Label: 'Pontualidade',
+      stat4Number: 'Online',
+      stat4Label: 'Agendamento 24h',
+      comfortTitle: 'Conforto & Cortesia',
+      comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+      address: 'Mazzoni Barbershop',
+      phone: '(11) 99999-8888',
+      whatsapp: '5511999998888',
+      instagram: '@mazzonibarbershop',
+    };
+
+    const settings = settingsRows && settingsRows.length > 0 ? settingsRows[0] : defaultSettings;
+
+    return { services, barbers, settings };
   } catch (err) {
-    return { services: [], barbers: [] };
+    return {
+      services: [],
+      barbers: [],
+      settings: {
+        heroBadge: 'Mazzoni Barbershop • Estilo & Precisão',
+        heroTitle: 'ELEVE SEU ESTILO AO NÍVEL MÁXIMO',
+        heroSubtitle: 'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.',
+        stat1Number: '10k+',
+        stat1Label: 'Cortes Realizados',
+        stat2Number: 'Premium',
+        stat2Label: 'Experiência Única',
+        stat3Number: '100%',
+        stat3Label: 'Pontualidade',
+        stat4Number: 'Online',
+        stat4Label: 'Agendamento 24h',
+        comfortTitle: 'Conforto & Cortesia',
+        comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+        address: 'Mazzoni Barbershop',
+        phone: '(11) 99999-8888',
+        whatsapp: '5511999998888',
+        instagram: '@mazzonibarbershop',
+      },
+    };
   }
 }
 
 export default async function HomePage() {
-  const { services, barbers } = await getHomeData();
+  const { services, barbers, settings } = await getHomeData();
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -64,19 +111,16 @@ export default async function HomePage() {
           {/* Badge de Tradição */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-dark-900/80 border border-gold-500/30 text-gold-300 text-xs sm:text-sm font-semibold tracking-wide shadow-gold mb-8 animate-in fade-in slide-in-from-bottom-3 duration-500">
             <Sparkles className="w-4 h-4 text-gold-400" />
-            <span>A Barbearia Premium de São Paulo</span>
+            <span>{settings.heroBadge}</span>
           </div>
 
           {/* Título Principal */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif font-black tracking-tight text-white uppercase leading-tight mb-6">
-            Eleve Seu Estilo ao <br />
-            <span className="text-gold-gradient">Nível Máximo</span>
+            {settings.heroTitle}
           </h1>
 
           <p className="text-zinc-300 text-base sm:text-xl max-w-2xl mx-auto mb-10 font-normal leading-relaxed">
-            Especialistas em <strong className="text-white">Cortes Modernos</strong>,{' '}
-            <strong className="text-white">Barboterapia com Toalha Quente</strong> e{' '}
-            <strong className="text-gold-400">Pigmentação de Alta Definição</strong>.
+            {settings.heroSubtitle}
           </p>
 
           {/* CTA Buttons */}
@@ -101,20 +145,20 @@ export default async function HomePage() {
           {/* Destaques / Métricas do Hero */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-16 border-t border-dark-800/80 mt-16 max-w-4xl mx-auto">
             <div>
-              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">10k+</p>
-              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">Cortes Realizados</p>
+              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">{settings.stat1Number}</p>
+              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">{settings.stat1Label}</p>
             </div>
             <div>
-              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">5.0 ★</p>
-              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">Avaliação Google</p>
+              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">{settings.stat2Number}</p>
+              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">{settings.stat2Label}</p>
             </div>
             <div>
-              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">100%</p>
-              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">Pontualidade</p>
+              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">{settings.stat3Number}</p>
+              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">{settings.stat3Label}</p>
             </div>
             <div>
-              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">Online</p>
-              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">Agendamento 24h</p>
+              <p className="text-2xl sm:text-3xl font-serif font-black text-gold-400">{settings.stat4Number}</p>
+              <p className="text-xs text-zinc-400 mt-1 uppercase tracking-wider font-medium">{settings.stat4Label}</p>
             </div>
           </div>
         </div>
@@ -159,9 +203,9 @@ export default async function HomePage() {
               <div className="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 mb-6 group-hover:bg-gold-500 group-hover:text-dark-950 transition-colors">
                 <Coffee className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-serif font-bold text-white mb-3">Conforto & Cortesia</h3>
+              <h3 className="text-xl font-serif font-bold text-white mb-3">{settings.comfortTitle}</h3>
               <p className="text-zinc-400 text-sm leading-relaxed">
-                Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.
+                {settings.comfortText}
               </p>
             </div>
           </div>
@@ -197,7 +241,7 @@ export default async function HomePage() {
 
           {/* Grid de Serviços */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {services.map((service) => (
+            {services.map((service: any) => (
               <ServiceCard key={service.id} service={service} />
             ))}
           </div>
@@ -222,7 +266,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {barbers.map((barber) => (
+            {barbers.map((barber: any) => (
               <div
                 key={barber.id}
                 className="bg-dark-850 border border-dark-750 rounded-3xl p-6 flex flex-col items-center text-center hover:border-gold-500/40 transition-all duration-300"

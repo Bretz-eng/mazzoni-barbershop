@@ -317,6 +317,14 @@ export default function AdminDashboardPage() {
             </Link>
 
             <Link
+              href="/admin/configuracoes"
+              className="px-4 py-2.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-200 hover:text-gold-400 text-sm font-semibold border border-dark-700 hover:border-gold-500/30 flex items-center gap-2 transition-colors shadow-sm"
+            >
+              <Sparkles className="w-4 h-4 text-gold-400" />
+              <span>Personalizar Site</span>
+            </Link>
+
+            <Link
               href="/admin/servicos"
               className="px-4 py-2.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-200 hover:text-gold-400 text-sm font-semibold border border-dark-700 hover:border-gold-500/30 flex items-center gap-2 transition-colors shadow-sm"
             >
