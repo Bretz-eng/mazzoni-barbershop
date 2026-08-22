@@ -143,7 +143,7 @@ export default function AdminDashboardPage() {
 
       if (res.ok) {
         setAppointments((prev) =>
-          prev.map((app) => (app.id === id ? { ...app, status: newStatus } : app))
+          prev.map((app) => (app.id === id ? { ...app, status: newStatus as any } : app))
         );
         // Recarregar métricas
         const mRes = await fetch('/api/admin/metrics');
