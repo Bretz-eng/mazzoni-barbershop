@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
-import { comparePassword, signToken } from '@/lib/auth';
+import { comparePassword, signToken, hashPassword } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,9 +16,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+    const cleanEmail = email.toLowerCase().trim();
+
+    let user = await prisma.user.findUnique({
+      where: { email: cleanEmail },
     });
+
+    // Se o banco estiver vazio e for o admin de demonstração, cria automaticamente
+    if (!user && cleanEmail === 'admin@mazzoni.com') {
+      const usersCount = await prisma.user.count().catch(() => 0);
+      if (usersCount === 0) {
+        const adminPass = await hashPassword('admin123');
+        user = await prisma.user.create({
+          data: {
+            name: 'Lucas Mazzoni (Admin)',
+            email: 'admin@mazzoni.com',
+            password: adminPass,
+            phone: '(11) 99999-8888',
+            role: 'ADMIN',
+            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&h=300&fit=crop',
+          },
+        });
+      }
+    }
 
     if (!user) {
       return NextResponse.json(
@@ -62,7 +84,10 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error('Erro no login:', error);
     return NextResponse.json(
-      { error: 'Erro interno ao realizar login.' },
+      {
+        error: 'Erro de conexão com o banco de dados. Verifique se a variável DATABASE_URL do PostgreSQL está configurada no Railway.',
+        details: error?.message || 'Database connection error',
+      },
       { status: 500 }
     );
   }
