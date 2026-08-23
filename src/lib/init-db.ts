@@ -94,9 +94,44 @@ export async function ensureDatabaseReady() {
         "phone" TEXT NOT NULL,
         "whatsapp" TEXT NOT NULL,
         "instagram" TEXT NOT NULL,
+        "diffTitle" TEXT DEFAULT 'Mais que um corte, uma experiência exclusiva',
+        "diffSubtitle" TEXT DEFAULT 'Por que escolher a Mazzoni?',
+        "diff1Title" TEXT DEFAULT 'Visagismo Personalizado',
+        "diff1Text" TEXT DEFAULT 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
+        "diff2Title" TEXT DEFAULT 'Pigmentação de Alta Definição',
+        "diff2Text" TEXT DEFAULT 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
+        "diff3Title" TEXT DEFAULT 'Conforto & Cortesia',
+        "diff3Text" TEXT DEFAULT 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+        "hoursWeekday" TEXT DEFAULT '09:00 às 20:00',
+        "hoursSaturday" TEXT DEFAULT '09:00 às 19:00',
+        "hoursSunday" TEXT DEFAULT 'Fechado',
+        "footerAbout" TEXT DEFAULT 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+        "ctaTitle" TEXT DEFAULT 'Pronto para Renovar o Visual?',
+        "ctaSubtitle" TEXT DEFAULT 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
         "updatedAt" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP NOT NULL
       );
     `);
+
+    // Garantir adição de colunas extras caso a tabela já tenha sido criada anteriormente
+    await prisma.$executeRawUnsafe(`
+      DO $$
+      BEGIN
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diffTitle" TEXT DEFAULT 'Mais que um corte, uma experiência exclusiva'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diffSubtitle" TEXT DEFAULT 'Por que escolher a Mazzoni?'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diff1Title" TEXT DEFAULT 'Visagismo Personalizado'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diff1Text" TEXT DEFAULT 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diff2Title" TEXT DEFAULT 'Pigmentação de Alta Definição'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diff2Text" TEXT DEFAULT 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diff3Title" TEXT DEFAULT 'Conforto & Cortesia'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "diff3Text" TEXT DEFAULT 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "hoursWeekday" TEXT DEFAULT '09:00 às 20:00'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "hoursSaturday" TEXT DEFAULT '09:00 às 19:00'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "hoursSunday" TEXT DEFAULT 'Fechado'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "footerAbout" TEXT DEFAULT 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "ctaTitle" TEXT DEFAULT 'Pronto para Renovar o Visual?'; EXCEPTION WHEN duplicate_column THEN END;
+        BEGIN ALTER TABLE "SiteSetting" ADD COLUMN "ctaSubtitle" TEXT DEFAULT 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.'; EXCEPTION WHEN duplicate_column THEN END;
+      END $$;
+    `).catch(() => null);
 
     // 2. Verificar e criar Administrador padrão
     const adminExists = await prisma.user.findFirst({
@@ -223,7 +258,11 @@ export async function ensureDatabaseReady() {
           "stat1Number", "stat1Label", "stat2Number", "stat2Label",
           "stat3Number", "stat3Label", "stat4Number", "stat4Label",
           "comfortTitle", "comfortText",
-          "address", "phone", "whatsapp", "instagram"
+          "address", "phone", "whatsapp", "instagram",
+          "diffTitle", "diffSubtitle", "diff1Title", "diff1Text",
+          "diff2Title", "diff2Text", "diff3Title", "diff3Text",
+          "hoursWeekday", "hoursSaturday", "hoursSunday", "footerAbout",
+          "ctaTitle", "ctaSubtitle"
         ) VALUES (
           'main-settings',
           'Mazzoni Barbershop • Estilo & Precisão',
@@ -238,7 +277,21 @@ export async function ensureDatabaseReady() {
           'Mazzoni Barbershop',
           '(11) 99999-8888',
           '5511999998888',
-          '@mazzonibarbershop'
+          'https://www.instagram.com/mazzoni_barbers/',
+          'Mais que um corte, uma experiência exclusiva',
+          'Por que escolher a Mazzoni?',
+          'Visagismo Personalizado',
+          'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
+          'Pigmentação de Alta Definição',
+          'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
+          'Conforto & Cortesia',
+          'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+          '09:00 às 20:00',
+          '09:00 às 19:00',
+          'Fechado',
+          'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+          'Pronto para Renovar o Visual?',
+          'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.'
         )
         ON CONFLICT ("id") DO NOTHING;
       `).catch((err) => console.error('Erro ao semear SiteSetting:', err));

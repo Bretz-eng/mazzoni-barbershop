@@ -20,10 +20,24 @@ const DEFAULT_SETTINGS = {
   stat4Label: 'Agendamento 24h',
   comfortTitle: 'Conforto & Cortesia',
   comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-  address: 'Mazzoni Barbershop',
-  phone: '(11) 99999-8888',
-  whatsapp: '5511999998888',
+  address: 'Rua VP-2 2993',
+  phone: '31991985648',
+  whatsapp: '5531991985648',
   instagram: 'https://www.instagram.com/mazzoni_barbers/',
+  diffTitle: 'Mais que um corte, uma experiência exclusiva',
+  diffSubtitle: 'Por que escolher a Mazzoni?',
+  diff1Title: 'Visagismo Personalizado',
+  diff1Text: 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
+  diff2Title: 'Pigmentação de Alta Definição',
+  diff2Text: 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
+  diff3Title: 'Conforto & Cortesia',
+  diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+  hoursWeekday: '09:00 às 20:00',
+  hoursSaturday: '09:00 às 19:00',
+  hoursSunday: 'Fechado',
+  footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+  ctaTitle: 'Pronto para Renovar o Visual?',
+  ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
 };
 
 export async function GET(req: NextRequest) {
@@ -35,7 +49,8 @@ export async function GET(req: NextRequest) {
     `).catch(() => []);
 
     if (rows && rows.length > 0) {
-      return NextResponse.json({ settings: rows[0] });
+      const merged = { ...DEFAULT_SETTINGS, ...rows[0] };
+      return NextResponse.json({ settings: merged });
     }
 
     return NextResponse.json({ settings: DEFAULT_SETTINGS });
@@ -74,7 +89,27 @@ export async function PATCH(req: NextRequest) {
       phone,
       whatsapp,
       instagram,
+      diffTitle,
+      diffSubtitle,
+      diff1Title,
+      diff1Text,
+      diff2Title,
+      diff2Text,
+      diff3Title,
+      diff3Text,
+      hoursWeekday,
+      hoursSaturday,
+      hoursSunday,
+      footerAbout,
+      ctaTitle,
+      ctaSubtitle,
     } = body;
+
+    // Tratar WhatsApp para garantir formato numérico internacional
+    let cleanWhatsapp = whatsapp ? String(whatsapp).replace(/\D/g, '') : DEFAULT_SETTINGS.whatsapp;
+    if (cleanWhatsapp && !cleanWhatsapp.startsWith('55') && cleanWhatsapp.length >= 10 && cleanWhatsapp.length <= 11) {
+      cleanWhatsapp = '55' + cleanWhatsapp;
+    }
 
     await prisma.$executeRawUnsafe(`
       INSERT INTO "SiteSetting" (
@@ -82,9 +117,15 @@ export async function PATCH(req: NextRequest) {
         "stat1Number", "stat1Label", "stat2Number", "stat2Label",
         "stat3Number", "stat3Label", "stat4Number", "stat4Label",
         "comfortTitle", "comfortText",
-        "address", "phone", "whatsapp", "instagram", "updatedAt"
+        "address", "phone", "whatsapp", "instagram",
+        "diffTitle", "diffSubtitle", "diff1Title", "diff1Text",
+        "diff2Title", "diff2Text", "diff3Title", "diff3Text",
+        "hoursWeekday", "hoursSaturday", "hoursSunday", "footerAbout",
+        "ctaTitle", "ctaSubtitle", "updatedAt"
       ) VALUES (
-        'main-settings', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_TIMESTAMP
+        'main-settings',
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+        $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, CURRENT_TIMESTAMP
       )
       ON CONFLICT ("id") DO UPDATE SET
         "heroBadge" = EXCLUDED."heroBadge",
@@ -104,6 +145,20 @@ export async function PATCH(req: NextRequest) {
         "phone" = EXCLUDED."phone",
         "whatsapp" = EXCLUDED."whatsapp",
         "instagram" = EXCLUDED."instagram",
+        "diffTitle" = EXCLUDED."diffTitle",
+        "diffSubtitle" = EXCLUDED."diffSubtitle",
+        "diff1Title" = EXCLUDED."diff1Title",
+        "diff1Text" = EXCLUDED."diff1Text",
+        "diff2Title" = EXCLUDED."diff2Title",
+        "diff2Text" = EXCLUDED."diff2Text",
+        "diff3Title" = EXCLUDED."diff3Title",
+        "diff3Text" = EXCLUDED."diff3Text",
+        "hoursWeekday" = EXCLUDED."hoursWeekday",
+        "hoursSaturday" = EXCLUDED."hoursSaturday",
+        "hoursSunday" = EXCLUDED."hoursSunday",
+        "footerAbout" = EXCLUDED."footerAbout",
+        "ctaTitle" = EXCLUDED."ctaTitle",
+        "ctaSubtitle" = EXCLUDED."ctaSubtitle",
         "updatedAt" = CURRENT_TIMESTAMP;
     `,
       heroBadge || DEFAULT_SETTINGS.heroBadge,
@@ -121,8 +176,22 @@ export async function PATCH(req: NextRequest) {
       comfortText || DEFAULT_SETTINGS.comfortText,
       address || DEFAULT_SETTINGS.address,
       phone || DEFAULT_SETTINGS.phone,
-      whatsapp || DEFAULT_SETTINGS.whatsapp,
-      instagram || DEFAULT_SETTINGS.instagram
+      cleanWhatsapp || DEFAULT_SETTINGS.whatsapp,
+      instagram || DEFAULT_SETTINGS.instagram,
+      diffTitle || DEFAULT_SETTINGS.diffTitle,
+      diffSubtitle || DEFAULT_SETTINGS.diffSubtitle,
+      diff1Title || DEFAULT_SETTINGS.diff1Title,
+      diff1Text || DEFAULT_SETTINGS.diff1Text,
+      diff2Title || DEFAULT_SETTINGS.diff2Title,
+      diff2Text || DEFAULT_SETTINGS.diff2Text,
+      diff3Title || (comfortTitle || DEFAULT_SETTINGS.diff3Title),
+      diff3Text || (comfortText || DEFAULT_SETTINGS.diff3Text),
+      hoursWeekday || DEFAULT_SETTINGS.hoursWeekday,
+      hoursSaturday || DEFAULT_SETTINGS.hoursSaturday,
+      hoursSunday || DEFAULT_SETTINGS.hoursSunday,
+      footerAbout || DEFAULT_SETTINGS.footerAbout,
+      ctaTitle || DEFAULT_SETTINGS.ctaTitle,
+      ctaSubtitle || DEFAULT_SETTINGS.ctaSubtitle
     );
 
     return NextResponse.json({

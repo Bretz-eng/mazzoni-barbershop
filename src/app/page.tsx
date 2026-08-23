@@ -50,13 +50,27 @@ async function getHomeData() {
       stat4Label: 'Agendamento 24h',
       comfortTitle: 'Conforto & Cortesia',
       comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-      address: 'Mazzoni Barbershop',
-      phone: '(11) 99999-8888',
-      whatsapp: '5511999998888',
-      instagram: '@mazzonibarbershop',
+      address: 'Rua VP-2 2993',
+      phone: '31991985648',
+      whatsapp: '5531991985648',
+      instagram: 'https://www.instagram.com/mazzoni_barbers/',
+      diffTitle: 'Mais que um corte, uma experiência exclusiva',
+      diffSubtitle: 'Por que escolher a Mazzoni?',
+      diff1Title: 'Visagismo Personalizado',
+      diff1Text: 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
+      diff2Title: 'Pigmentação de Alta Definição',
+      diff2Text: 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
+      diff3Title: 'Conforto & Cortesia',
+      diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+      hoursWeekday: '09:00 às 20:00',
+      hoursSaturday: '09:00 às 19:00',
+      hoursSunday: 'Fechado',
+      footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+      ctaTitle: 'Pronto para Renovar o Visual?',
+      ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
     };
 
-    const settings = settingsRows && settingsRows.length > 0 ? settingsRows[0] : defaultSettings;
+    const settings = settingsRows && settingsRows.length > 0 ? { ...defaultSettings, ...settingsRows[0] } : defaultSettings;
 
     return { services, barbers, settings };
   } catch (err) {
@@ -77,10 +91,24 @@ async function getHomeData() {
         stat4Label: 'Agendamento 24h',
         comfortTitle: 'Conforto & Cortesia',
         comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-        address: 'Mazzoni Barbershop',
-        phone: '(11) 99999-8888',
-        whatsapp: '5511999998888',
-        instagram: '@mazzonibarbershop',
+        address: 'Rua VP-2 2993',
+        phone: '31991985648',
+        whatsapp: '5531991985648',
+        instagram: 'https://www.instagram.com/mazzoni_barbers/',
+        diffTitle: 'Mais que um corte, uma experiência exclusiva',
+        diffSubtitle: 'Por que escolher a Mazzoni?',
+        diff1Title: 'Visagismo Personalizado',
+        diff1Text: 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
+        diff2Title: 'Pigmentação de Alta Definição',
+        diff2Text: 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
+        diff3Title: 'Conforto & Cortesia',
+        diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+        hoursWeekday: '09:00 às 20:00',
+        hoursSaturday: '09:00 às 19:00',
+        hoursSunday: 'Fechado',
+        footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+        ctaTitle: 'Pronto para Renovar o Visual?',
+        ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
       },
     };
   }
@@ -171,41 +199,44 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-bold uppercase tracking-widest text-gold-400">
-              Por que escolher a Mazzoni?
+              {settings.diffSubtitle}
             </span>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-white mt-2">
-              Mais que um corte, uma experiência exclusiva
+              {settings.diffTitle}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {/* Card 1 */}
             <div className="p-8 rounded-2xl bg-dark-850 border border-dark-750 hover:border-gold-500/40 transition-all duration-300 group">
               <div className="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 mb-6 group-hover:bg-gold-500 group-hover:text-dark-950 transition-colors">
                 <Scissors className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-serif font-bold text-white mb-3">Visagismo Personalizado</h3>
+              <h3 className="text-xl font-serif font-bold text-white mb-3">{settings.diff1Title}</h3>
               <p className="text-zinc-400 text-sm leading-relaxed">
-                Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.
+                {settings.diff1Text}
               </p>
             </div>
 
+            {/* Card 2 */}
             <div className="p-8 rounded-2xl bg-dark-850 border border-dark-750 hover:border-gold-500/40 transition-all duration-300 group">
               <div className="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 mb-6 group-hover:bg-gold-500 group-hover:text-dark-950 transition-colors">
                 <Sparkles className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-serif font-bold text-white mb-3">Pigmentação de Alta Definição</h3>
+              <h3 className="text-xl font-serif font-bold text-white mb-3">{settings.diff2Title}</h3>
               <p className="text-zinc-400 text-sm leading-relaxed">
-                Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.
+                {settings.diff2Text}
               </p>
             </div>
 
+            {/* Card 3 */}
             <div className="p-8 rounded-2xl bg-dark-850 border border-dark-750 hover:border-gold-500/40 transition-all duration-300 group">
               <div className="w-14 h-14 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-center text-gold-400 mb-6 group-hover:bg-gold-500 group-hover:text-dark-950 transition-colors">
                 <Coffee className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-serif font-bold text-white mb-3">{settings.comfortTitle}</h3>
+              <h3 className="text-xl font-serif font-bold text-white mb-3">{settings.diff3Title || settings.comfortTitle}</h3>
               <p className="text-zinc-400 text-sm leading-relaxed">
-                {settings.comfortText}
+                {settings.diff3Text || settings.comfortText}
               </p>
             </div>
           </div>
@@ -322,10 +353,10 @@ export default async function HomePage() {
         <div className="max-w-5xl mx-auto px-4 text-center relative z-10">
           <div className="inline-block p-4 rounded-3xl bg-dark-850 border border-gold-500/40 shadow-2xl space-y-6 sm:p-12">
             <h2 className="text-3xl sm:text-5xl font-serif font-black text-white">
-              Pronto para Renovar o Visual?
+              {settings.ctaTitle}
             </h2>
             <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto">
-              Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.
+              {settings.ctaSubtitle}
             </p>
             <div className="pt-2">
               <Link

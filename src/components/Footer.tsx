@@ -1,9 +1,48 @@
-import React from 'react';
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Scissors, MapPin, Phone, Clock, MessageSquare, Instagram, Facebook } from 'lucide-react';
 
 export default function Footer() {
-  const barberPhone = process.env.NEXT_PUBLIC_BARBER_WHATSAPP || '5511999998888';
+  const [settings, setSettings] = useState({
+    address: 'Rua VP-2 2993',
+    phone: '(31) 99198-5648',
+    whatsapp: '5531991985648',
+    instagram: 'https://www.instagram.com/mazzoni_barbers/',
+    hoursWeekday: '09:00 às 20:00',
+    hoursSaturday: '09:00 às 19:00',
+    hoursSunday: 'Fechado',
+    footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+  });
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.settings) {
+          setSettings((prev) => ({
+            ...prev,
+            address: data.settings.address || prev.address,
+            phone: data.settings.phone || prev.phone,
+            whatsapp: data.settings.whatsapp || prev.whatsapp,
+            instagram: data.settings.instagram || prev.instagram,
+            hoursWeekday: data.settings.hoursWeekday || prev.hoursWeekday,
+            hoursSaturday: data.settings.hoursSaturday || prev.hoursSaturday,
+            hoursSunday: data.settings.hoursSunday || prev.hoursSunday,
+            footerAbout: data.settings.footerAbout || prev.footerAbout,
+          }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const instagramHref = settings.instagram?.startsWith('http')
+    ? settings.instagram
+    : `https://instagram.com/${settings.instagram?.replace('@', '')}`;
+
+  const cleanPhone = settings.phone?.replace(/\D/g, '') || '';
+  const cleanWhatsapp = settings.whatsapp?.replace(/\D/g, '') || '5531991985648';
 
   return (
     <footer className="bg-dark-950 border-t border-dark-800 text-zinc-400 pt-16 pb-12">
@@ -21,11 +60,11 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.
+              {settings.footerAbout}
             </p>
             <div className="flex space-x-4 pt-2">
               <a
-                href={`https://wa.me/${barberPhone}`}
+                href={`https://wa.me/${cleanWhatsapp}`}
                 target="_blank"
                 rel="noreferrer"
                 className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-emerald-400 hover:bg-dark-800 transition-colors"
@@ -34,7 +73,7 @@ export default function Footer() {
                 <MessageSquare className="w-4 h-4" />
               </a>
               <a
-                href="https://www.instagram.com/mazzoni_barbers/"
+                href={instagramHref}
                 target="_blank"
                 rel="noreferrer"
                 className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-pink-400 hover:bg-dark-800 transition-colors"
@@ -98,21 +137,23 @@ export default function Footer() {
                 <Clock className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-zinc-200 font-medium">Segunda a Sexta:</p>
-                  <p className="text-zinc-400">09:00 às 20:00</p>
+                  <p className="text-zinc-400">{settings.hoursWeekday}</p>
                 </div>
               </div>
               <div className="flex items-start space-x-3">
                 <Clock className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-zinc-200 font-medium">Sábado:</p>
-                  <p className="text-zinc-400">09:00 às 19:00</p>
+                  <p className="text-zinc-400">{settings.hoursSaturday}</p>
                 </div>
               </div>
               <div className="flex items-start space-x-3">
                 <Clock className="w-4 h-4 text-zinc-500 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-zinc-400 font-medium">Domingo:</p>
-                  <p className="text-red-400">Fechado</p>
+                  <p className={settings.hoursSunday.toLowerCase().includes('fechado') ? 'text-red-400' : 'text-zinc-400'}>
+                    {settings.hoursSunday}
+                  </p>
                 </div>
               </div>
             </div>
@@ -127,13 +168,17 @@ export default function Footer() {
               <div className="flex items-start space-x-3">
                 <MapPin className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0" />
                 <p className="text-zinc-300">
-                  Av. Paulista, 1500 - Sala 402<br />
-                  Bela Vista, São Paulo - SP
+                  {settings.address}
                 </p>
               </div>
               <div className="flex items-start space-x-3">
                 <Phone className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0" />
-                <p className="text-zinc-300">(11) 99999-8888</p>
+                <a
+                  href={`tel:${cleanPhone}`}
+                  className="text-zinc-300 hover:text-gold-400 transition-colors"
+                >
+                  {settings.phone}
+                </a>
               </div>
             </div>
           </div>
