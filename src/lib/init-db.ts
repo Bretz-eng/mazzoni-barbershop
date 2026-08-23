@@ -133,6 +133,15 @@ export async function ensureDatabaseReady() {
       END $$;
     `).catch(() => null);
 
+    // Habilitar domingo para todos os barbeiros e atualizar exibição de horário
+    await prisma.$executeRawUnsafe(`
+      UPDATE "Barber" SET "workingDays" = '0,1,2,3,4,5,6' WHERE "workingDays" NOT LIKE '%0%';
+    `).catch(() => null);
+
+    await prisma.$executeRawUnsafe(`
+      UPDATE "SiteSetting" SET "hoursSunday" = '08:00 às 12:00' WHERE "hoursSunday" = 'Fechado';
+    `).catch(() => null);
+
     // 2. Verificar e criar Administrador padrão
     const adminExists = await prisma.user.findFirst({
       where: { email: 'admin@mazzoni.com' },

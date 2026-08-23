@@ -109,7 +109,7 @@ export default function BookingWizard() {
     fetchData();
   }, [initialServiceId]);
 
-  // Generate valid dates (Next 14 days, skipping Sundays)
+  // Generate valid dates (Next 14 days, including Sundays)
   const generateAvailableDates = () => {
     const dates = [];
     const today = new Date();
@@ -118,29 +118,26 @@ export default function BookingWizard() {
       const date = new Date();
       date.setDate(today.getDate() + i);
 
-      // Skip Sunday (0)
-      if (date.getDay() !== 0) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        const dateStr = `${year}-${month}-${day}`;
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
 
-        // Format day name e.g. "Segunda", "Terça", "Hoje", "Amanhã"
-        let dayLabel = '';
-        if (i === 0) dayLabel = 'Hoje';
-        else if (i === 1) dayLabel = 'Amanhã';
-        else {
-          const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-          dayLabel = weekdays[date.getDay()];
-        }
-
-        dates.push({
-          dateStr,
-          dayNumber: day,
-          monthName: date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''),
-          dayLabel,
-        });
+      // Format day name e.g. "Segunda", "Terça", "Hoje", "Amanhã", "Dom"
+      let dayLabel = '';
+      if (i === 0) dayLabel = 'Hoje';
+      else if (i === 1) dayLabel = 'Amanhã';
+      else {
+        const weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+        dayLabel = weekdays[date.getDay()];
       }
+
+      dates.push({
+        dateStr,
+        dayNumber: day,
+        monthName: date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''),
+        dayLabel,
+      });
     }
     return dates;
   };

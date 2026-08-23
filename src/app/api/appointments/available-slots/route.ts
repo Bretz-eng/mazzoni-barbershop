@@ -32,10 +32,11 @@ export async function GET(req: NextRequest) {
     // 2. Verificar dia da semana (0 = Domingo, 1 = Segunda, ..., 6 = Sábado)
     const [year, month, day] = date.split('-').map(Number);
     const targetDate = new Date(year, month - 1, day);
-    const dayOfWeek = targetDate.getDay().toString();
+    const dayOfWeek = targetDate.getDay();
+    const isSunday = dayOfWeek === 0;
 
-    const allowedDays = barber.workingDays.split(',').map((d) => d.trim());
-    if (!allowedDays.includes(dayOfWeek)) {
+    const allowedDays = barber.workingDays ? barber.workingDays.split(',').map((d) => d.trim()) : ['0','1','2','3','4','5','6'];
+    if (!isSunday && !allowedDays.includes(dayOfWeek.toString())) {
       return NextResponse.json({
         slots: [],
         message: 'O barbeiro não atende neste dia da semana.',
@@ -65,16 +66,30 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // 5. Gerar slots do expediente
-    const [startH, startM] = barber.workingHoursStart.split(':').map(Number);
-    const [endH, endM] = barber.workingHoursEnd.split(':').map(Number);
-    const [lunchStartH, lunchStartM] = barber.lunchStart.split(':').map(Number);
-    const [lunchEndH, lunchEndM] = barber.lunchEnd.split(':').map(Number);
+    // 5. Configurar horários de atendimento:
+    // SE FOR DOMINGO: Disponível SOMENTE das 08:00 às 12:00
+    // SE FOR OUTRO DIA: Utiliza horários configurados do barbeiro
+    let startMinutes: number;
+    let endMinutes: number;
+    let lunchStartMinutes: number;
+    let lunchEndMinutes: number;
 
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    const lunchStartMinutes = lunchStartH * 60 + lunchStartM;
-    const lunchEndMinutes = lunchEndH * 60 + lunchEndM;
+    if (isSunday) {
+      startMinutes = 8 * 60;   // 08:00
+      endMinutes = 12 * 60;   // 12:00
+      lunchStartMinutes = 9999;
+      lunchEndMinutes = 9999;
+    } else {
+      const [startH, startM] = barber.workingHoursStart.split(':').map(Number);
+      const [endH, endM] = barber.workingHoursEnd.split(':').map(Number);
+      const [lunchStartH, lunchStartM] = barber.lunchStart.split(':').map(Number);
+      const [lunchEndH, lunchEndM] = barber.lunchEnd.split(':').map(Number);
+
+      startMinutes = startH * 60 + startM;
+      endMinutes = endH * 60 + endM;
+      lunchStartMinutes = lunchStartH * 60 + lunchStartM;
+      lunchEndMinutes = lunchEndH * 60 + lunchEndM;
+    }
 
     // Verificar se a data é hoje para filtrar horários passados
     const now = new Date();
@@ -114,7 +129,7 @@ export async function GET(req: NextRequest) {
       }
 
       // Verifica se conflita com o horário de almoço
-      if (timeMin < lunchEndMinutes && slotEnd > lunchStartMinutes) {
+      if (!isSunday && timeMin < lunchEndMinutes && slotEnd > lunchStartMinutes) {
         available = false;
         reason = 'Intervalo de Almoço';
       }
@@ -128,7 +143,6 @@ export async function GET(req: NextRequest) {
       // Verifica conflito com outros agendamentos
       if (available) {
         const hasConflict = bookedIntervals.some((app) => {
-          // Conflito se o intervalo proposto intercepta o agendamento existente
           return timeMin < app.end && slotEnd > app.start;
         });
 
