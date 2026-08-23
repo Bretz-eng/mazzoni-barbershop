@@ -34,7 +34,7 @@ export default function Footer() {
                 <MessageSquare className="w-4 h-4" />
               </a>
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/mazzoni_barbers/"
                 target="_blank"
                 rel="noreferrer"
                 className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-pink-400 hover:bg-dark-800 transition-colors"

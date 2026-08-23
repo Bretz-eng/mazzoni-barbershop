@@ -47,7 +47,7 @@ export default function AdminConfiguracoesPage() {
   const [address, setAddress] = useState('Mazzoni Barbershop');
   const [phone, setPhone] = useState('(11) 99999-8888');
   const [whatsapp, setWhatsapp] = useState('5511999998888');
-  const [instagram, setInstagram] = useState('@mazzonibarbershop');
+  const [instagram, setInstagram] = useState('https://www.instagram.com/mazzoni_barbers/');
 
   // Status
   const [loading, setLoading] = useState(true);

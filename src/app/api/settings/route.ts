@@ -23,7 +23,7 @@ const DEFAULT_SETTINGS = {
   address: 'Mazzoni Barbershop',
   phone: '(11) 99999-8888',
   whatsapp: '5511999998888',
-  instagram: '@mazzonibarbershop',
+  instagram: 'https://www.instagram.com/mazzoni_barbers/',
 };
 
 export async function GET(req: NextRequest) {
