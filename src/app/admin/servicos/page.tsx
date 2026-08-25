@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import BarbershopLayout from '@/components/BarbershopLayout';
 import { ServiceItem } from '@/types';
 import {
   Scissors,
@@ -194,9 +193,8 @@ export default function AdminServicosPage() {
   }
 
   return (
-    <BarbershopLayout>
-      <div className="min-h-screen bg-dark-950 py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-dark-950 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-dark-800">
@@ -529,8 +527,7 @@ export default function AdminServicosPage() {
           </div>
         )}
 
-        </div>
       </div>
-    </BarbershopLayout>
+    </div>
   );
 }

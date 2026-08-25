@@ -1,22 +1,25 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import WhatsAppFloat from '@/components/WhatsAppFloat';
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#020617',
+  themeColor: '#09090b',
 };
 
 export const metadata: Metadata = {
-  title: 'mzTech | Desenvolvimento, Hospedagem e Soluções Digitais',
-  description: 'A mzTech desenvolve, hospeda e mantém sites e sistemas para empresas que querem crescer no digital.',
+  title: 'Mazzoni Barbershop | Agendamento Online de Cortes, Barba e Pigmentação',
+  description: 'Agende seu horário na Mazzoni Barbershop. Cortes modernos, barba na toalha quente e pigmentação de alta precisão.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'mzTech',
+    title: 'Mazzoni Barbers',
   },
 };
 
@@ -27,9 +30,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className="scroll-smooth">
-      <body className="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500 selection:text-slate-950">
+      <body className="min-h-screen flex flex-col bg-dark-950 text-zinc-100 antialiased selection:bg-gold-500 selection:text-dark-950">
         <AuthProvider>
-          {children}
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <WhatsAppFloat />
         </AuthProvider>
       </body>
     </html>

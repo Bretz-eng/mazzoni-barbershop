@@ -1,7 +1,7 @@
 const { spawn, execSync } = require('child_process');
 
 console.log('==============================================');
-console.log('🚀 mzTech Soluções Digitais - INICIANDO NA RAILWAY');
+console.log('💈 MAZZONI BARBERSHOP - INICIANDO NA RAILWAY');
 console.log('==============================================');
 
 // Sincronização do Prisma com tratamento de erro
@@ -12,8 +12,15 @@ if (process.env.DATABASE_URL) {
   } catch (e) {
     console.error('⚠️ Aviso ao sincronizar Prisma:', e.message);
   }
+
+  try {
+    console.log('🌱 Executando seed inicial...');
+    execSync('node prisma/seed.js', { stdio: 'inherit' });
+  } catch (e) {
+    console.error('⚠️ Aviso no seed:', e.message);
+  }
 } else {
-  console.log('ℹ️ DATABASE_URL não configurada. Operando com armazenamento local JSON / memória com alta disponibilidade.');
+  console.warn('⚠️ ATENÇÃO: DATABASE_URL não foi encontrada nas variáveis!');
 }
 
 const port = process.env.PORT || '3000';

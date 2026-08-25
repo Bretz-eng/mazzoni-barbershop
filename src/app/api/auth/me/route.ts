@@ -11,24 +11,20 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ user: null });
     }
 
-    try {
-      const user = await prisma.user.findUnique({
-        where: { id: session.id },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          phone: true,
-          role: true,
-          avatar: true,
-        },
-      });
+    // Refresh user from DB in case role or profile changed
+    const user = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        avatar: true,
+      },
+    });
 
-      return NextResponse.json({ user: user || session });
-    } catch {
-      // Se o banco estiver indisponível no momento, preserva a sessão válida do JWT
-      return NextResponse.json({ user: session });
-    }
+    return NextResponse.json({ user });
   } catch (error) {
     return NextResponse.json({ user: null });
   }

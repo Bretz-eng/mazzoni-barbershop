@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import BarbershopLayout from '@/components/BarbershopLayout';
 import {
   User,
   Shield,
@@ -134,9 +133,8 @@ export default function AdminProfilePage() {
   }
 
   return (
-    <BarbershopLayout>
-      <div className="min-h-screen bg-dark-950 py-10 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto space-y-8">
+    <div className="min-h-screen bg-dark-950 py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto space-y-8">
         
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-dark-800">
@@ -343,8 +341,7 @@ export default function AdminProfilePage() {
 
         </form>
 
-        </div>
       </div>
-    </BarbershopLayout>
+    </div>
   );
 }
