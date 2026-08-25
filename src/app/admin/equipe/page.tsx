@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import BarbershopLayout from '@/components/BarbershopLayout';
 import { BarberItem } from '@/types';
 import {
   Users,
@@ -259,8 +260,9 @@ export default function AdminEquipePage() {
   const totalActive = barbers.filter((b) => b.active).length;
 
   return (
-    <div className="min-h-screen bg-dark-950 py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <BarbershopLayout>
+      <div className="min-h-screen bg-dark-950 py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-dark-800">
@@ -732,7 +734,8 @@ export default function AdminEquipePage() {
           </div>
         )}
 
+        </div>
       </div>
-    </div>
+    </BarbershopLayout>
   );
 }

@@ -4,7 +4,19 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { Scissors, Calendar, User, Users, LogOut, Menu, X, Shield, Clock, Sparkles } from 'lucide-react';
+import {
+  Scissors,
+  Calendar,
+  User,
+  Users,
+  LogOut,
+  Menu,
+  X,
+  Shield,
+  Clock,
+  Sparkles,
+  Terminal,
+} from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -81,7 +93,7 @@ export default function Navbar() {
 
                 {userDropdownOpen && (
                   <div
-                    className="absolute right-0 mt-2 w-56 bg-dark-850 border border-dark-700 rounded-xl shadow-2xl py-2 z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-2"
+                    className="absolute right-0 mt-2 w-64 bg-dark-850 border border-dark-700 rounded-xl shadow-2xl py-2 z-50 backdrop-blur-xl animate-in fade-in slide-in-from-top-2"
                     onClick={() => setUserDropdownOpen(false)}
                   >
                     <div className="px-4 py-2 border-b border-dark-700">
@@ -104,10 +116,19 @@ export default function Navbar() {
                           className="flex items-center px-4 py-2.5 text-sm text-gold-300 hover:text-gold-200 hover:bg-dark-800 transition-colors font-medium"
                         >
                           <Shield className="w-4 h-4 mr-3 text-gold-400" />
-                          Painel Geral
+                          Painel da Barbearia
                         </Link>
                         {user.role === 'ADMIN' && (
                           <>
+                            {/* Link Central mzTech */}
+                            <Link
+                              href="/admin/mztech"
+                              className="flex items-center px-4 py-2 text-sm text-cyan-300 hover:text-cyan-200 hover:bg-cyan-950/30 transition-colors font-semibold bg-cyan-500/10 border-y border-cyan-500/20 my-1"
+                            >
+                              <Terminal className="w-4 h-4 mr-3 text-cyan-400" />
+                              <span>Base Operacional mzTech</span>
+                            </Link>
+
                             <Link
                               href="/admin/equipe"
                               className="flex items-center px-4 py-2 text-sm text-zinc-300 hover:text-gold-400 hover:bg-dark-800 transition-colors"
@@ -226,10 +247,18 @@ export default function Navbar() {
                       className="flex items-center px-3 py-2 rounded-lg text-sm text-gold-300 hover:bg-dark-800"
                     >
                       <Shield className="w-4 h-4 mr-3 text-gold-400" />
-                      Painel Geral
+                      Painel da Barbearia
                     </Link>
                     {user.role === 'ADMIN' && (
                       <>
+                        <Link
+                          href="/admin/mztech"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center px-3 py-2 rounded-lg text-sm text-cyan-300 font-bold bg-cyan-950/40 border border-cyan-500/30"
+                        >
+                          <Terminal className="w-4 h-4 mr-3 text-cyan-400" />
+                          Base Operacional mzTech
+                        </Link>
                         <Link
                           href="/admin/equipe"
                           onClick={() => setMobileMenuOpen(false)}
