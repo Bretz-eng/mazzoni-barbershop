@@ -21,7 +21,6 @@ import {
   Scissors,
   Clock,
   MessageSquare,
-  HelpCircle,
 } from 'lucide-react';
 
 export default function AdminConfiguracoesPage() {
@@ -56,7 +55,7 @@ export default function AdminConfiguracoesPage() {
   // Horários de Atendimento
   const [hoursWeekday, setHoursWeekday] = useState('09:00 às 20:00');
   const [hoursSaturday, setHoursSaturday] = useState('09:00 às 19:00');
-  const [hoursSunday, setHoursSunday] = useState('Fechado');
+  const [hoursSunday, setHoursSunday] = useState('08:00 às 12:00');
 
   // Contatos, Endereço e Redes Sociais
   const [address, setAddress] = useState('Rua VP-2 2993');
@@ -72,6 +71,7 @@ export default function AdminConfiguracoesPage() {
   // Status
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -92,35 +92,35 @@ export default function AdminConfiguracoesPage() {
       const data = await res.json();
       if (data.settings) {
         const s = data.settings;
-        setHeroBadge(s.heroBadge || '');
-        setHeroTitle(s.heroTitle || '');
-        setHeroSubtitle(s.heroSubtitle || '');
-        setStat1Number(s.stat1Number || '');
-        setStat1Label(s.stat1Label || '');
-        setStat2Number(s.stat2Number || '');
-        setStat2Label(s.stat2Label || '');
-        setStat3Number(s.stat3Number || '');
-        setStat3Label(s.stat3Label || '');
-        setStat4Number(s.stat4Number || '');
-        setStat4Label(s.stat4Label || '');
-        setDiffSubtitle(s.diffSubtitle || 'Por que escolher a Mazzoni?');
-        setDiffTitle(s.diffTitle || 'Mais que um corte, uma experiência exclusiva');
-        setDiff1Title(s.diff1Title || 'Visagismo Personalizado');
-        setDiff1Text(s.diff1Text || '');
-        setDiff2Title(s.diff2Title || 'Pigmentação de Alta Definição');
-        setDiff2Text(s.diff2Text || '');
+        setHeroBadge(s.heroBadge ?? 'Mazzoni Barbershop • Estilo & Precisão');
+        setHeroTitle(s.heroTitle ?? 'ELEVE SEU ESTILO AO NÍVEL MÁXIMO');
+        setHeroSubtitle(s.heroSubtitle ?? 'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.');
+        setStat1Number(s.stat1Number ?? '10k+');
+        setStat1Label(s.stat1Label ?? 'Cortes Realizados');
+        setStat2Number(s.stat2Number ?? 'Premium');
+        setStat2Label(s.stat2Label ?? 'Experiência Única');
+        setStat3Number(s.stat3Number ?? '100%');
+        setStat3Label(s.stat3Label ?? 'Pontualidade');
+        setStat4Number(s.stat4Number ?? 'Online');
+        setStat4Label(s.stat4Label ?? 'Agendamento 24h');
+        setDiffSubtitle(s.diffSubtitle ?? 'Por que escolher a Mazzoni?');
+        setDiffTitle(s.diffTitle ?? 'Mais que um corte, uma experiência exclusiva');
+        setDiff1Title(s.diff1Title ?? 'Visagismo Personalizado');
+        setDiff1Text(s.diff1Text ?? '');
+        setDiff2Title(s.diff2Title ?? 'Pigmentação de Alta Definição');
+        setDiff2Text(s.diff2Text ?? '');
         setDiff3Title(s.diff3Title || s.comfortTitle || 'Conforto & Cortesia');
         setDiff3Text(s.diff3Text || s.comfortText || '');
-        setHoursWeekday(s.hoursWeekday || '09:00 às 20:00');
-        setHoursSaturday(s.hoursSaturday || '09:00 às 19:00');
-        setHoursSunday(s.hoursSunday || 'Fechado');
-        setAddress(s.address || '');
-        setPhone(s.phone || '');
-        setWhatsapp(s.whatsapp || '');
-        setInstagram(s.instagram || 'https://www.instagram.com/mazzoni_barbers/');
-        setFooterAbout(s.footerAbout || '');
-        setCtaTitle(s.ctaTitle || 'Pronto para Renovar o Visual?');
-        setCtaSubtitle(s.ctaSubtitle || '');
+        setHoursWeekday(s.hoursWeekday ?? '09:00 às 20:00');
+        setHoursSaturday(s.hoursSaturday ?? '09:00 às 19:00');
+        setHoursSunday(s.hoursSunday ?? '08:00 às 12:00');
+        setAddress(s.address ?? 'Rua VP-2 2993');
+        setPhone(s.phone ?? '31991985648');
+        setWhatsapp(s.whatsapp ?? '5531991985648');
+        setInstagram(s.instagram ?? 'https://www.instagram.com/mazzoni_barbers/');
+        setFooterAbout(s.footerAbout ?? '');
+        setCtaTitle(s.ctaTitle ?? 'Pronto para Renovar o Visual?');
+        setCtaSubtitle(s.ctaSubtitle ?? '');
       }
     } catch (err) {
       console.error('Erro ao carregar configurações:', err);
@@ -129,45 +129,46 @@ export default function AdminConfiguracoesPage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setSuccessMessage(null);
     setErrorMessage(null);
+    setSavedSuccess(false);
     setSubmitting(true);
 
     try {
       const payload = {
-        heroBadge,
-        heroTitle,
-        heroSubtitle,
-        stat1Number,
-        stat1Label,
-        stat2Number,
-        stat2Label,
-        stat3Number,
-        stat3Label,
-        stat4Number,
-        stat4Label,
-        diffSubtitle,
-        diffTitle,
-        diff1Title,
-        diff1Text,
-        diff2Title,
-        diff2Text,
-        diff3Title,
-        diff3Text,
-        comfortTitle: diff3Title,
-        comfortText: diff3Text,
-        hoursWeekday,
-        hoursSaturday,
-        hoursSunday,
-        address,
-        phone,
-        whatsapp,
-        instagram,
-        footerAbout,
-        ctaTitle,
-        ctaSubtitle,
+        heroBadge: heroBadge.trim(),
+        heroTitle: heroTitle.trim(),
+        heroSubtitle: heroSubtitle.trim(),
+        stat1Number: stat1Number.trim(),
+        stat1Label: stat1Label.trim(),
+        stat2Number: stat2Number.trim(),
+        stat2Label: stat2Label.trim(),
+        stat3Number: stat3Number.trim(),
+        stat3Label: stat3Label.trim(),
+        stat4Number: stat4Number.trim(),
+        stat4Label: stat4Label.trim(),
+        diffSubtitle: diffSubtitle.trim(),
+        diffTitle: diffTitle.trim(),
+        diff1Title: diff1Title.trim(),
+        diff1Text: diff1Text.trim(),
+        diff2Title: diff2Title.trim(),
+        diff2Text: diff2Text.trim(),
+        diff3Title: diff3Title.trim(),
+        diff3Text: diff3Text.trim(),
+        comfortTitle: diff3Title.trim(),
+        comfortText: diff3Text.trim(),
+        hoursWeekday: hoursWeekday.trim(),
+        hoursSaturday: hoursSaturday.trim(),
+        hoursSunday: hoursSunday.trim(),
+        address: address.trim(),
+        phone: phone.trim(),
+        whatsapp: whatsapp.trim(),
+        instagram: instagram.trim(),
+        footerAbout: footerAbout.trim(),
+        ctaTitle: ctaTitle.trim(),
+        ctaSubtitle: ctaSubtitle.trim(),
       };
 
       const res = await fetch('/api/settings', {
@@ -178,7 +179,9 @@ export default function AdminConfiguracoesPage() {
 
       const data = await res.json();
       if (res.ok) {
-        setSuccessMessage('Alterações salvas com sucesso! O site principal, rodapé e diferenciais foram atualizados.');
+        setSavedSuccess(true);
+        setSuccessMessage('✓ Alterações salvas com sucesso! O site principal, rodapé e diferenciais foram atualizados.');
+        setTimeout(() => setSavedSuccess(false), 4000);
       } else {
         setErrorMessage(data.error || 'Erro ao salvar configurações.');
       }
@@ -199,7 +202,7 @@ export default function AdminConfiguracoesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-dark-950 py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-dark-950 py-10 px-4 sm:px-6 lg:px-8 pb-36">
       <div className="max-w-4xl mx-auto space-y-8">
         
         {/* Header */}
@@ -224,14 +227,14 @@ export default function AdminConfiguracoesPage() {
           <Link
             href="/"
             target="_blank"
-            className="px-4 py-2.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-300 hover:text-gold-400 border border-dark-750 text-xs font-semibold flex items-center gap-2 transition-colors self-start sm:self-auto"
+            className="px-4 py-2.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-300 hover:text-gold-400 border border-dark-750 text-xs font-semibold flex items-center gap-2 transition-colors self-start sm:self-auto shadow-md"
           >
             <Eye className="w-4 h-4" />
             <span>Visualizar Site</span>
           </Link>
         </div>
 
-        {/* Feedback Alerts */}
+        {/* Feedback Alerts no Topo */}
         {successMessage && (
           <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm flex items-center gap-3 animate-in fade-in">
             <CheckCircle className="w-5 h-5 flex-shrink-0" />
@@ -246,7 +249,7 @@ export default function AdminConfiguracoesPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSave} className="space-y-8">
           
           {/* CARD 1: BANNER PRINCIPAL (HERO) */}
           <div className="bg-dark-900 border border-dark-750 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
@@ -267,7 +270,6 @@ export default function AdminConfiguracoesPage() {
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder="Ex: Mazzoni Barbershop • Estilo & Precisão"
                   value={heroBadge}
                   onChange={(e) => setHeroBadge(e.target.value)}
@@ -281,7 +283,6 @@ export default function AdminConfiguracoesPage() {
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder="Ex: ELEVE SEU ESTILO AO NÍVEL MÁXIMO"
                   value={heroTitle}
                   onChange={(e) => setHeroTitle(e.target.value)}
@@ -295,7 +296,6 @@ export default function AdminConfiguracoesPage() {
                 </label>
                 <textarea
                   rows={3}
-                  required
                   value={heroSubtitle}
                   onChange={(e) => setHeroSubtitle(e.target.value)}
                   className="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold-500 transition-colors resize-none"
@@ -556,7 +556,7 @@ export default function AdminConfiguracoesPage() {
               </div>
               <div>
                 <h2 className="text-lg font-serif font-bold text-white">5. Contatos, Endereço & Redes Sociais</h2>
-                <p className="text-xs text-zinc-400">Essas informações são aplicadas em todo o rodapé e no botão flutuante do WhatsApp.</p>
+                <p className="text-xs text-zinc-400">Essas informações são aplicadas em todo o rodapé, confirmações de agendamento e no botão flutuante do WhatsApp.</p>
               </div>
             </div>
 
@@ -568,6 +568,7 @@ export default function AdminConfiguracoesPage() {
                 </label>
                 <input
                   type="text"
+                  placeholder="(31) 99198-5648"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold-500"
@@ -581,7 +582,7 @@ export default function AdminConfiguracoesPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Ex: 5531991985648"
+                  placeholder="Ex: 5531991985648 ou (31) 99198-5648"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   className="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold-500"
@@ -669,27 +670,64 @@ export default function AdminConfiguracoesPage() {
             </div>
           </div>
 
-          {/* Botão de Ação */}
-          <div className="flex items-center justify-end gap-4 pt-4 sticky bottom-6 z-20">
-            <Link
-              href="/admin"
-              className="px-6 py-3.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-300 text-sm font-semibold border border-dark-750 transition-colors shadow-lg"
-            >
-              Cancelar
-            </Link>
+          {/* BARRA FIXA DE AÇÃO INFERIOR */}
+          <div className="fixed bottom-0 left-0 right-0 z-40 bg-dark-950/90 backdrop-blur-xl border-t border-dark-800 py-4 px-4 sm:px-6">
+            <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-xs text-zinc-400 flex items-center gap-2">
+                {savedSuccess && (
+                  <span className="text-emerald-400 font-bold flex items-center gap-1 animate-in fade-in">
+                    <CheckCircle className="w-4 h-4" />
+                    Alterações salvas com sucesso no site!
+                  </span>
+                )}
+                {errorMessage && (
+                  <span className="text-red-400 font-medium flex items-center gap-1 animate-in fade-in">
+                    <AlertCircle className="w-4 h-4" />
+                    {errorMessage}
+                  </span>
+                )}
+                {!savedSuccess && !errorMessage && (
+                  <span>Clique no botão ao lado para salvar suas alterações.</span>
+                )}
+              </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-gold px-10 py-3.5 rounded-xl font-bold text-dark-950 text-sm flex items-center gap-2 shadow-gold-lg hover:scale-105 transition-all disabled:opacity-50"
-            >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
-              <span>Salvar Todas as Configurações</span>
-            </button>
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <Link
+                  href="/admin"
+                  className="px-5 py-2.5 rounded-xl bg-dark-850 hover:bg-dark-800 text-zinc-300 text-xs font-semibold border border-dark-750 transition-colors"
+                >
+                  Cancelar
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => handleSave()}
+                  disabled={submitting}
+                  className={`px-8 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all disabled:opacity-50 ${
+                    savedSuccess
+                      ? 'bg-emerald-500 text-dark-950 shadow-emerald-500/30'
+                      : 'btn-gold text-dark-950 hover:scale-105 shadow-gold'
+                  }`}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Salvando no Banco...</span>
+                    </>
+                  ) : savedSuccess ? (
+                    <>
+                      <CheckCircle className="w-4 h-4" />
+                      <span>Salvo com Sucesso!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      <span>Salvar Todas as Configurações</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
 
         </form>
