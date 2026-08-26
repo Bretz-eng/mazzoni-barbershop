@@ -1,121 +1,110 @@
-import React from 'react';
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Scissors,
   Sparkles,
   Clock,
-  ShieldCheck,
-  Star,
   Coffee,
-  CheckCircle2,
   ArrowRight,
-  MapPin,
-  Phone,
   Calendar,
-  Instagram,
+  Loader2,
 } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { ensureDatabaseReady } from '@/lib/init-db';
 import ServiceCard from '@/components/ServiceCard';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-
-// Fetch initial services, barbers & site settings directly from DB on server render
-async function getHomeData() {
-  try {
-    await ensureDatabaseReady();
-    const [services, barbers, settingsRows]: [any, any, any] = await Promise.all([
-      prisma.service.findMany({
-        where: { active: true },
-        orderBy: [{ popular: 'desc' }, { price: 'asc' }],
-      }),
-      prisma.barber.findMany({
-        where: { active: true },
-      }),
-      prisma.$queryRawUnsafe(`SELECT * FROM "SiteSetting" WHERE "id" = 'main-settings' LIMIT 1`).catch(() => []),
-    ]);
-
-    const defaultSettings = {
-      heroBadge: 'Mazzoni Barbershop • Estilo & Precisão',
-      heroTitle: 'ELEVE SEU ESTILO AO NÍVEL MÁXIMO',
-      heroSubtitle: 'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.',
-      stat1Number: '10k+',
-      stat1Label: 'Cortes Realizados',
-      stat2Number: 'Premium',
-      stat2Label: 'Experiência Única',
-      stat3Number: '100%',
-      stat3Label: 'Pontualidade',
-      stat4Number: 'Online',
-      stat4Label: 'Agendamento 24h',
-      comfortTitle: 'Conforto & Cortesia',
-      comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-      address: 'Rua VP-2 2993',
-      phone: '31991985648',
-      whatsapp: '5531991985648',
-      instagram: 'https://www.instagram.com/mazzoni_barbers/',
-      diffTitle: 'Mais que um corte, uma experiência exclusiva',
-      diffSubtitle: 'Por que escolher a Mazzoni?',
-      diff1Title: 'Visagismo Personalizado',
-      diff1Text: 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
-      diff2Title: 'Pigmentação de Alta Definição',
-      diff2Text: 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
-      diff3Title: 'Conforto & Cortesia',
-      diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-      hoursWeekday: '09:00 às 20:00',
-      hoursSaturday: '09:00 às 19:00',
-      hoursSunday: 'Fechado',
-      footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
-      ctaTitle: 'Pronto para Renovar o Visual?',
-      ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
-    };
-
-    const settings = settingsRows && settingsRows.length > 0 ? { ...defaultSettings, ...settingsRows[0] } : defaultSettings;
-
-    return { services, barbers, settings };
-  } catch (err) {
-    return {
-      services: [],
-      barbers: [],
-      settings: {
-        heroBadge: 'Mazzoni Barbershop • Estilo & Precisão',
-        heroTitle: 'ELEVE SEU ESTILO AO NÍVEL MÁXIMO',
-        heroSubtitle: 'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.',
-        stat1Number: '10k+',
-        stat1Label: 'Cortes Realizados',
-        stat2Number: 'Premium',
-        stat2Label: 'Experiência Única',
-        stat3Number: '100%',
-        stat3Label: 'Pontualidade',
-        stat4Number: 'Online',
-        stat4Label: 'Agendamento 24h',
-        comfortTitle: 'Conforto & Cortesia',
-        comfortText: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-        address: 'Rua VP-2 2993',
-        phone: '31991985648',
-        whatsapp: '5531991985648',
-        instagram: 'https://www.instagram.com/mazzoni_barbers/',
-        diffTitle: 'Mais que um corte, uma experiência exclusiva',
-        diffSubtitle: 'Por que escolher a Mazzoni?',
-        diff1Title: 'Visagismo Personalizado',
-        diff1Text: 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
-        diff2Title: 'Pigmentação de Alta Definição',
-        diff2Text: 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
-        diff3Title: 'Conforto & Cortesia',
-        diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
-        hoursWeekday: '09:00 às 20:00',
-        hoursSaturday: '09:00 às 19:00',
-        hoursSunday: 'Fechado',
-        footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
-        ctaTitle: 'Pronto para Renovar o Visual?',
-        ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
-      },
-    };
-  }
+interface SiteSettings {
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  stat1Number: string;
+  stat1Label: string;
+  stat2Number: string;
+  stat2Label: string;
+  stat3Number: string;
+  stat3Label: string;
+  stat4Number: string;
+  stat4Label: string;
+  diffSubtitle: string;
+  diffTitle: string;
+  diff1Title: string;
+  diff1Text: string;
+  diff2Title: string;
+  diff2Text: string;
+  diff3Title: string;
+  diff3Text: string;
+  comfortTitle?: string;
+  comfortText?: string;
+  hoursWeekday: string;
+  hoursSaturday: string;
+  hoursSunday: string;
+  address: string;
+  phone: string;
+  whatsapp: string;
+  instagram: string;
+  footerAbout: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
 }
 
-export default async function HomePage() {
-  const { services, barbers, settings } = await getHomeData();
+const DEFAULT_SETTINGS: SiteSettings = {
+  heroBadge: 'Mazzoni Barbershop • Estilo & Precisão',
+  heroTitle: 'ELEVE SEU ESTILO AO NÍVEL MÁXIMO',
+  heroSubtitle: 'Especialistas em Cortes Modernos, Barba Alinhada e Pigmentação de Alta Definição.',
+  stat1Number: '10k+',
+  stat1Label: 'Cortes Realizados',
+  stat2Number: 'Premium',
+  stat2Label: 'Experiência Única',
+  stat3Number: '100%',
+  stat3Label: 'Pontualidade',
+  stat4Number: 'Online',
+  stat4Label: 'Agendamento 24h',
+  diffSubtitle: 'Por que escolher a Mazzoni?',
+  diffTitle: 'Mais que um corte, uma experiência exclusiva',
+  diff1Title: 'Visagismo Personalizado',
+  diff1Text: 'Analisamos a geometria do seu rosto e o tipo de cabelo para criar um corte sob medida que valorize seus traços.',
+  diff2Title: 'Pigmentação de Alta Definição',
+  diff2Text: 'Preenchimento de falhas de barba e acabamento degradê impecável com produtos hipoalergênicos e longa durabilidade.',
+  diff3Title: 'Conforto & Cortesia',
+  diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
+  hoursWeekday: '09:00 às 20:00',
+  hoursSaturday: '09:00 às 19:00',
+  hoursSunday: '08:00 às 12:00',
+  address: 'Rua VP-2 2993',
+  phone: '31991985648',
+  whatsapp: '5531991985648',
+  instagram: 'https://www.instagram.com/mazzoni_barbers/',
+  footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
+  ctaTitle: 'Pronto para Renovar o Visual?',
+  ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
+};
+
+export default function HomePage() {
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [services, setServices] = useState<any[]>([]);
+  const [barbers, setBarbers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Carregar configurações dinâmicas sem cache
+    Promise.all([
+      fetch('/api/settings', { cache: 'no-store' }).then((res) => res.json()).catch(() => ({})),
+      fetch('/api/services', { cache: 'no-store' }).then((res) => res.json()).catch(() => ({ services: [] })),
+      fetch('/api/barbers', { cache: 'no-store' }).then((res) => res.json()).catch(() => ({ barbers: [] })),
+    ])
+      .then(([settingsData, servicesData, barbersData]) => {
+        if (settingsData.settings) {
+          setSettings((prev) => ({ ...prev, ...settingsData.settings }));
+        }
+        if (servicesData.services) {
+          setServices(servicesData.services);
+        }
+        if (barbersData.barbers) {
+          setBarbers(barbersData.barbers);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -271,11 +260,17 @@ export default async function HomePage() {
           </div>
 
           {/* Grid de Serviços */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {services.map((service: any) => (
-              <ServiceCard key={service.id} service={service} />
-            ))}
-          </div>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 text-gold-400 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {services.map((service: any) => (
+                <ServiceCard key={service.id} service={service} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -296,53 +291,59 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {barbers.map((barber: any) => (
-              <div
-                key={barber.id}
-                className="bg-dark-850 border border-dark-750 rounded-3xl p-6 flex flex-col items-center text-center hover:border-gold-500/40 transition-all duration-300"
-              >
-                <div className="relative mb-6">
-                  <img
-                    src={
-                      barber.avatarUrl ||
-                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop'
-                    }
-                    alt={barber.name}
-                    className="w-32 h-32 rounded-full object-cover border-4 border-gold-500/30 shadow-xl"
-                  />
-                  <div className="absolute bottom-1 right-2 bg-gold-500 text-dark-950 p-1.5 rounded-full shadow-md">
-                    <Scissors className="w-4 h-4" />
-                  </div>
-                </div>
-
-                <h3 className="font-serif font-bold text-xl text-white">{barber.name}</h3>
-                <span className="text-xs text-gold-400 font-semibold uppercase tracking-wider mt-1">
-                  Mestre Barbeiro
-                </span>
-
-                <p className="text-xs text-zinc-400 mt-4 leading-relaxed line-clamp-3">
-                  {barber.bio}
-                </p>
-
-                {barber.specialties && (
-                  <div className="mt-6 pt-4 border-t border-dark-750 w-full">
-                    <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold block mb-1">
-                      Especialidades
-                    </span>
-                    <span className="text-xs text-zinc-300 font-medium">{barber.specialties}</span>
-                  </div>
-                )}
-
-                <Link
-                  href="/agendar"
-                  className="mt-6 w-full py-2.5 rounded-xl bg-dark-800 hover:bg-gold-500 hover:text-dark-950 text-zinc-300 font-semibold text-xs border border-dark-700 transition-all"
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 text-gold-400 animate-spin" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {barbers.map((barber: any) => (
+                <div
+                  key={barber.id}
+                  className="bg-dark-850 border border-dark-750 rounded-3xl p-6 flex flex-col items-center text-center hover:border-gold-500/40 transition-all duration-300"
                 >
-                  Agendar com {barber.name.split(' ')[0]}
-                </Link>
-              </div>
-            ))}
-          </div>
+                  <div className="relative mb-6">
+                    <img
+                      src={
+                        barber.avatarUrl ||
+                        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=300&fit=crop'
+                      }
+                      alt={barber.name}
+                      className="w-32 h-32 rounded-full object-cover border-4 border-gold-500/30 shadow-xl"
+                    />
+                    <div className="absolute bottom-1 right-2 bg-gold-500 text-dark-950 p-1.5 rounded-full shadow-md">
+                      <Scissors className="w-4 h-4" />
+                    </div>
+                  </div>
+
+                  <h3 className="font-serif font-bold text-xl text-white">{barber.name}</h3>
+                  <span className="text-xs text-gold-400 font-semibold uppercase tracking-wider mt-1">
+                    Mestre Barbeiro
+                  </span>
+
+                  <p className="text-xs text-zinc-400 mt-4 leading-relaxed line-clamp-3">
+                    {barber.bio}
+                  </p>
+
+                  {barber.specialties && (
+                    <div className="mt-6 pt-4 border-t border-dark-750 w-full">
+                      <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold block mb-1">
+                        Especialidades
+                      </span>
+                      <span className="text-xs text-zinc-300 font-medium">{barber.specialties}</span>
+                    </div>
+                  )}
+
+                  <Link
+                    href="/agendar"
+                    className="mt-6 w-full py-2.5 rounded-xl bg-dark-800 hover:bg-gold-500 hover:text-dark-950 text-zinc-300 font-semibold text-xs border border-dark-700 transition-all"
+                  >
+                    Agendar com {barber.name.split(' ')[0]}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

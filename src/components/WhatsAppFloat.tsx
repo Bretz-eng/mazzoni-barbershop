@@ -8,7 +8,7 @@ export default function WhatsAppFloat() {
   const [whatsapp, setWhatsapp] = useState('5531991985648');
 
   useEffect(() => {
-    fetch('/api/settings')
+    fetch('/api/settings', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.settings?.whatsapp) {

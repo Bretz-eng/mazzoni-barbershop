@@ -18,20 +18,20 @@ export default function Footer() {
   });
 
   useEffect(() => {
-    fetch('/api/settings')
+    fetch('/api/settings', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.settings) {
           setSettings((prev) => ({
             ...prev,
-            address: data.settings.address || prev.address,
-            phone: data.settings.phone || prev.phone,
-            whatsapp: data.settings.whatsapp || prev.whatsapp,
-            instagram: data.settings.instagram || prev.instagram,
-            hoursWeekday: data.settings.hoursWeekday || prev.hoursWeekday,
-            hoursSaturday: data.settings.hoursSaturday || prev.hoursSaturday,
-            hoursSunday: data.settings.hoursSunday || prev.hoursSunday,
-            footerAbout: data.settings.footerAbout || prev.footerAbout,
+            address: data.settings.address ?? prev.address,
+            phone: data.settings.phone ?? prev.phone,
+            whatsapp: data.settings.whatsapp ?? prev.whatsapp,
+            instagram: data.settings.instagram ?? prev.instagram,
+            hoursWeekday: data.settings.hoursWeekday ?? prev.hoursWeekday,
+            hoursSaturday: data.settings.hoursSaturday ?? prev.hoursSaturday,
+            hoursSunday: data.settings.hoursSunday ?? prev.hoursSunday,
+            footerAbout: data.settings.footerAbout ?? prev.footerAbout,
           }));
         }
       })
