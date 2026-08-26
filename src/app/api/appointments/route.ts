@@ -158,7 +158,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const barbershopPhone = process.env.NEXT_PUBLIC_BARBER_WHATSAPP || '5511999998888';
+    // Buscar o número de WhatsApp configurado pelo Administrador no banco
+    const settingsRows: any = await prisma.$queryRawUnsafe(`
+      SELECT "whatsapp" FROM "SiteSetting" WHERE "id" = 'main-settings' LIMIT 1
+    `).catch(() => []);
+
+    const barbershopPhone =
+      settingsRows && settingsRows.length > 0 && settingsRows[0]?.whatsapp
+        ? settingsRows[0].whatsapp
+        : process.env.NEXT_PUBLIC_BARBER_WHATSAPP || '5531991985648';
+
     const whatsappLink = generateWhatsAppLink(barbershopPhone, {
       clientName: appointment.clientName,
       clientPhone: appointment.clientPhone,

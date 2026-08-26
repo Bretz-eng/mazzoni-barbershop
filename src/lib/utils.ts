@@ -13,6 +13,7 @@ export function formatCurrency(value: number): string {
 }
 
 export function formatPhoneNumber(value: string): string {
+  if (!value) return '';
   // Remove tudo que não for dígito
   const cleaned = ('' + value).replace(/\D/g, '');
   
@@ -33,7 +34,24 @@ export function formatPhoneNumber(value: string): string {
 }
 
 export function cleanPhoneDigits(value: string): string {
+  if (!value) return '';
   return value.replace(/\D/g, '');
+}
+
+/**
+ * Garante que o número tenha o código do Brasil (55) e apenas dígitos para links wa.me
+ */
+export function formatWhatsAppNumber(value: string): string {
+  if (!value) return '5531991985648';
+  let digits = ('' + value).replace(/\D/g, '');
+  if (!digits) return '5531991985648';
+
+  // Se tem 10 ou 11 dígitos (ex: 31991985648 ou 11999998888), adiciona 55 na frente
+  if (digits.length === 10 || digits.length === 11) {
+    digits = '55' + digits;
+  }
+  
+  return digits;
 }
 
 export function formatDatePtBR(dateString: string): string {

@@ -1,4 +1,4 @@
-import { cleanPhoneDigits } from './utils';
+import { formatWhatsAppNumber } from './utils';
 
 interface WhatsAppAppointmentData {
   clientName: string;
@@ -34,7 +34,7 @@ export function generateWhatsAppLink(
   barberPhone: string,
   appointmentData: WhatsAppAppointmentData
 ): string {
-  const cleanNumber = cleanPhoneDigits(barberPhone);
+  const cleanNumber = formatWhatsAppNumber(barberPhone);
   const text = generateWhatsAppMessage(appointmentData);
   const encoded = encodeURIComponent(text);
 
@@ -42,9 +42,9 @@ export function generateWhatsAppLink(
 }
 
 export function generateDirectClientLink(clientPhone: string, appointmentData: WhatsAppAppointmentData): string {
-  const cleanNumber = cleanPhoneDigits(clientPhone);
+  const cleanNumber = formatWhatsAppNumber(clientPhone);
   const text = generateWhatsAppMessage(appointmentData);
   const encoded = encodeURIComponent(text);
 
-  return `https://api.whatsapp.com/send?phone=55${cleanNumber}&text=${encoded}`;
+  return `https://wa.me/${cleanNumber}?text=${encoded}`;
 }

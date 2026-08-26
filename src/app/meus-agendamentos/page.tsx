@@ -26,6 +26,7 @@ export default function MeusAgendamentosPage() {
   const router = useRouter();
 
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+  const [barberPhone, setBarberPhone] = useState('5531991985648');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -33,12 +34,23 @@ export default function MeusAgendamentosPage() {
   const fetchAppointments = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/appointments?my=true');
-      const data = await res.json();
-      if (!res.ok) {
+      const [resApps, resSettings] = await Promise.all([
+        fetch('/api/appointments?my=true'),
+        fetch('/api/settings').catch(() => null),
+      ]);
+
+      const data = await resApps.json();
+      if (!resApps.ok) {
         setError(data.error || 'Erro ao carregar agendamentos.');
       } else {
         setAppointments(data.appointments || []);
+      }
+
+      if (resSettings && resSettings.ok) {
+        const settingsData = await resSettings.json();
+        if (settingsData.settings?.whatsapp) {
+          setBarberPhone(settingsData.settings.whatsapp);
+        }
       }
     } catch (err) {
       setError('Falha de conexão com o servidor.');
@@ -123,8 +135,6 @@ export default function MeusAgendamentosPage() {
       </div>
     );
   }
-
-  const barberPhone = process.env.NEXT_PUBLIC_BARBER_WHATSAPP || '5511999998888';
 
   return (
     <div className="min-h-[85vh] bg-dark-950 py-12 px-4 sm:px-6 lg:px-8">

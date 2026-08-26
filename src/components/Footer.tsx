@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Scissors, MapPin, Phone, Clock, MessageSquare, Instagram, Facebook } from 'lucide-react';
+import { formatWhatsAppNumber } from '@/lib/utils';
 
 export default function Footer() {
   const [settings, setSettings] = useState({
@@ -12,7 +13,7 @@ export default function Footer() {
     instagram: 'https://www.instagram.com/mazzoni_barbers/',
     hoursWeekday: '09:00 às 20:00',
     hoursSaturday: '09:00 às 19:00',
-    hoursSunday: 'Fechado',
+    hoursSunday: '08:00 às 12:00',
     footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
   });
 
@@ -42,7 +43,7 @@ export default function Footer() {
     : `https://instagram.com/${settings.instagram?.replace('@', '')}`;
 
   const cleanPhone = settings.phone?.replace(/\D/g, '') || '';
-  const cleanWhatsapp = settings.whatsapp?.replace(/\D/g, '') || '5531991985648';
+  const cleanWhatsapp = formatWhatsAppNumber(settings.whatsapp);
 
   return (
     <footer className="bg-dark-950 border-t border-dark-800 text-zinc-400 pt-16 pb-12">
@@ -64,10 +65,10 @@ export default function Footer() {
             </p>
             <div className="flex space-x-4 pt-2">
               <a
-                href={`https://wa.me/${cleanWhatsapp}`}
+                href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent('Olá! Gostaria de mais informações sobre a Mazzoni Barbershop.')}`}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-emerald-400 hover:bg-dark-800 transition-colors"
+                className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-emerald-400 hover:bg-dark-800 transition-colors shadow-md"
                 aria-label="WhatsApp"
               >
                 <MessageSquare className="w-4 h-4" />
@@ -76,7 +77,7 @@ export default function Footer() {
                 href={instagramHref}
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-pink-400 hover:bg-dark-800 transition-colors"
+                className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-pink-400 hover:bg-dark-800 transition-colors shadow-md"
                 aria-label="Instagram"
               >
                 <Instagram className="w-4 h-4" />
@@ -85,7 +86,7 @@ export default function Footer() {
                 href="https://facebook.com"
                 target="_blank"
                 rel="noreferrer"
-                className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-blue-400 hover:bg-dark-800 transition-colors"
+                className="w-9 h-9 rounded-full bg-dark-850 flex items-center justify-center text-zinc-300 hover:text-blue-400 hover:bg-dark-800 transition-colors shadow-md"
                 aria-label="Facebook"
               >
                 <Facebook className="w-4 h-4" />
@@ -148,10 +149,10 @@ export default function Footer() {
                 </div>
               </div>
               <div className="flex items-start space-x-3">
-                <Clock className="w-4 h-4 text-zinc-500 mt-0.5 flex-shrink-0" />
+                <Clock className="w-4 h-4 text-gold-400 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-zinc-400 font-medium">Domingo:</p>
-                  <p className={settings.hoursSunday.toLowerCase().includes('fechado') ? 'text-red-400' : 'text-zinc-400'}>
+                  <p className="text-zinc-200 font-medium">Domingo:</p>
+                  <p className={settings.hoursSunday.toLowerCase().includes('fechado') ? 'text-red-400' : 'text-gold-400 font-medium'}>
                     {settings.hoursSunday}
                   </p>
                 </div>
@@ -178,6 +179,17 @@ export default function Footer() {
                   className="text-zinc-300 hover:text-gold-400 transition-colors"
                 >
                   {settings.phone}
+                </a>
+              </div>
+              <div className="flex items-start space-x-3">
+                <MessageSquare className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                <a
+                  href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent('Olá! Gostaria de atendimento via WhatsApp.')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-emerald-400 hover:text-emerald-300 transition-colors font-medium flex items-center gap-1.5"
+                >
+                  <span>WhatsApp: {settings.whatsapp}</span>
                 </a>
               </div>
             </div>
