@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { ensureDatabaseReady } from '@/lib/init-db';
+import { formatWhatsAppNumber } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 const DEFAULT_SETTINGS = {
   id: 'main-settings',
@@ -34,10 +37,16 @@ const DEFAULT_SETTINGS = {
   diff3Text: 'Ambiente climatizado e café cortesia em um espaço moderno pensado para o seu conforto.',
   hoursWeekday: '09:00 às 20:00',
   hoursSaturday: '09:00 às 19:00',
-  hoursSunday: 'Fechado',
+  hoursSunday: '08:00 às 12:00',
   footerAbout: 'Tradição, estilo e sofisticação no coração da cidade. Especialistas em visagismo masculino, cortes clássicos e modernos, tratamentos de barba e pigmentação de alta definição.',
   ctaTitle: 'Pronto para Renovar o Visual?',
   ctaSubtitle: 'Garanta seu horário com poucos cliques. Escolha o serviço, selecione seu barbeiro e receba a confirmação instantânea no seu WhatsApp.',
+};
+
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
+  'Pragma': 'no-cache',
+  'Expires': '0',
 };
 
 export async function GET(req: NextRequest) {
@@ -50,13 +59,13 @@ export async function GET(req: NextRequest) {
 
     if (rows && rows.length > 0) {
       const merged = { ...DEFAULT_SETTINGS, ...rows[0] };
-      return NextResponse.json({ settings: merged });
+      return NextResponse.json({ settings: merged }, { headers: NO_CACHE_HEADERS });
     }
 
-    return NextResponse.json({ settings: DEFAULT_SETTINGS });
+    return NextResponse.json({ settings: DEFAULT_SETTINGS }, { headers: NO_CACHE_HEADERS });
   } catch (error) {
     console.error('Erro ao buscar configurações do site:', error);
-    return NextResponse.json({ settings: DEFAULT_SETTINGS });
+    return NextResponse.json({ settings: DEFAULT_SETTINGS }, { headers: NO_CACHE_HEADERS });
   }
 }
 
@@ -105,11 +114,8 @@ export async function PATCH(req: NextRequest) {
       ctaSubtitle,
     } = body;
 
-    // Tratar WhatsApp para garantir formato numérico internacional
-    let cleanWhatsapp = whatsapp ? String(whatsapp).replace(/\D/g, '') : DEFAULT_SETTINGS.whatsapp;
-    if (cleanWhatsapp && !cleanWhatsapp.startsWith('55') && cleanWhatsapp.length >= 10 && cleanWhatsapp.length <= 11) {
-      cleanWhatsapp = '55' + cleanWhatsapp;
-    }
+    // Tratar WhatsApp com formatWhatsAppNumber
+    const cleanWhatsapp = formatWhatsAppNumber(whatsapp || DEFAULT_SETTINGS.whatsapp);
 
     await prisma.$executeRawUnsafe(`
       INSERT INTO "SiteSetting" (
@@ -161,42 +167,52 @@ export async function PATCH(req: NextRequest) {
         "ctaSubtitle" = EXCLUDED."ctaSubtitle",
         "updatedAt" = CURRENT_TIMESTAMP;
     `,
-      heroBadge || DEFAULT_SETTINGS.heroBadge,
-      heroTitle || DEFAULT_SETTINGS.heroTitle,
-      heroSubtitle || DEFAULT_SETTINGS.heroSubtitle,
-      stat1Number || DEFAULT_SETTINGS.stat1Number,
-      stat1Label || DEFAULT_SETTINGS.stat1Label,
-      stat2Number || DEFAULT_SETTINGS.stat2Number,
-      stat2Label || DEFAULT_SETTINGS.stat2Label,
-      stat3Number || DEFAULT_SETTINGS.stat3Number,
-      stat3Label || DEFAULT_SETTINGS.stat3Label,
-      stat4Number || DEFAULT_SETTINGS.stat4Number,
-      stat4Label || DEFAULT_SETTINGS.stat4Label,
-      comfortTitle || DEFAULT_SETTINGS.comfortTitle,
-      comfortText || DEFAULT_SETTINGS.comfortText,
-      address || DEFAULT_SETTINGS.address,
-      phone || DEFAULT_SETTINGS.phone,
+      heroBadge !== undefined ? heroBadge : DEFAULT_SETTINGS.heroBadge,
+      heroTitle !== undefined ? heroTitle : DEFAULT_SETTINGS.heroTitle,
+      heroSubtitle !== undefined ? heroSubtitle : DEFAULT_SETTINGS.heroSubtitle,
+      stat1Number !== undefined ? stat1Number : DEFAULT_SETTINGS.stat1Number,
+      stat1Label !== undefined ? stat1Label : DEFAULT_SETTINGS.stat1Label,
+      stat2Number !== undefined ? stat2Number : DEFAULT_SETTINGS.stat2Number,
+      stat2Label !== undefined ? stat2Label : DEFAULT_SETTINGS.stat2Label,
+      stat3Number !== undefined ? stat3Number : DEFAULT_SETTINGS.stat3Number,
+      stat3Label !== undefined ? stat3Label : DEFAULT_SETTINGS.stat3Label,
+      stat4Number !== undefined ? stat4Number : DEFAULT_SETTINGS.stat4Number,
+      stat4Label !== undefined ? stat4Label : DEFAULT_SETTINGS.stat4Label,
+      (diff3Title || comfortTitle) !== undefined ? (diff3Title || comfortTitle) : DEFAULT_SETTINGS.comfortTitle,
+      (diff3Text || comfortText) !== undefined ? (diff3Text || comfortText) : DEFAULT_SETTINGS.comfortText,
+      address !== undefined ? address : DEFAULT_SETTINGS.address,
+      phone !== undefined ? phone : DEFAULT_SETTINGS.phone,
       cleanWhatsapp || DEFAULT_SETTINGS.whatsapp,
-      instagram || DEFAULT_SETTINGS.instagram,
-      diffTitle || DEFAULT_SETTINGS.diffTitle,
-      diffSubtitle || DEFAULT_SETTINGS.diffSubtitle,
-      diff1Title || DEFAULT_SETTINGS.diff1Title,
-      diff1Text || DEFAULT_SETTINGS.diff1Text,
-      diff2Title || DEFAULT_SETTINGS.diff2Title,
-      diff2Text || DEFAULT_SETTINGS.diff2Text,
-      diff3Title || (comfortTitle || DEFAULT_SETTINGS.diff3Title),
-      diff3Text || (comfortText || DEFAULT_SETTINGS.diff3Text),
-      hoursWeekday || DEFAULT_SETTINGS.hoursWeekday,
-      hoursSaturday || DEFAULT_SETTINGS.hoursSaturday,
-      hoursSunday || DEFAULT_SETTINGS.hoursSunday,
-      footerAbout || DEFAULT_SETTINGS.footerAbout,
-      ctaTitle || DEFAULT_SETTINGS.ctaTitle,
-      ctaSubtitle || DEFAULT_SETTINGS.ctaSubtitle
+      instagram !== undefined ? instagram : DEFAULT_SETTINGS.instagram,
+      diffTitle !== undefined ? diffTitle : DEFAULT_SETTINGS.diffTitle,
+      diffSubtitle !== undefined ? diffSubtitle : DEFAULT_SETTINGS.diffSubtitle,
+      diff1Title !== undefined ? diff1Title : DEFAULT_SETTINGS.diff1Title,
+      diff1Text !== undefined ? diff1Text : DEFAULT_SETTINGS.diff1Text,
+      diff2Title !== undefined ? diff2Title : DEFAULT_SETTINGS.diff2Title,
+      diff2Text !== undefined ? diff2Text : DEFAULT_SETTINGS.diff2Text,
+      (diff3Title || comfortTitle) !== undefined ? (diff3Title || comfortTitle) : DEFAULT_SETTINGS.diff3Title,
+      (diff3Text || comfortText) !== undefined ? (diff3Text || comfortText) : DEFAULT_SETTINGS.diff3Text,
+      hoursWeekday !== undefined ? hoursWeekday : DEFAULT_SETTINGS.hoursWeekday,
+      hoursSaturday !== undefined ? hoursSaturday : DEFAULT_SETTINGS.hoursSaturday,
+      hoursSunday !== undefined ? hoursSunday : DEFAULT_SETTINGS.hoursSunday,
+      footerAbout !== undefined ? footerAbout : DEFAULT_SETTINGS.footerAbout,
+      ctaTitle !== undefined ? ctaTitle : DEFAULT_SETTINGS.ctaTitle,
+      ctaSubtitle !== undefined ? ctaSubtitle : DEFAULT_SETTINGS.ctaSubtitle
     );
 
-    return NextResponse.json({
-      message: 'Configurações do site salvas com sucesso!',
-    });
+    // Limpar cache instantaneamente em todo o site
+    try {
+      revalidatePath('/', 'layout');
+      revalidatePath('/');
+      revalidatePath('/admin/configuracoes');
+      revalidatePath('/agendar');
+      revalidatePath('/meus-agendamentos');
+    } catch (e) {}
+
+    return NextResponse.json(
+      { message: 'Configurações do site salvas com sucesso!' },
+      { headers: NO_CACHE_HEADERS }
+    );
   } catch (error: any) {
     console.error('Erro ao salvar configurações do site:', error);
     return NextResponse.json(
